@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#141414">
+<meta name="theme-color" content="#101117">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -12,12 +12,12 @@
 <title>ИИб-251 · Расписание</title>
 <style>
   :root{
-    --bg:#0a0c10;--card:#12151c;--card-hi:#1a1e28;--line:rgba(255,255,255,.07);
+    --bg:#101117;--card:#12151c;--card-hi:#1a1e28;--line:rgba(255,255,255,.07);
     --txt:#f2f4f8;--mut:#8b93a5;--acc:#5b7fff;--ok:#34d399;
     color-scheme:dark
   }
   body.light{
-    --bg:#f6f7f9;--card:#ffffff;--card-hi:#eef0f4;--line:rgba(15,23,42,.08);
+    --bg:#f4f4fa;--card:#ffffff;--card-hi:#eef0f4;--line:rgba(15,23,42,.08);
     --txt:#16181d;--mut:#697083;--acc:#4f6ef7;
     color-scheme:light
   }
@@ -101,6 +101,7 @@
   @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(52,211,153,.45)}55%{box-shadow:0 0 0 6px rgba(52,211,153,0)}}
   @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
+<link rel="stylesheet" href="./design.css">
 </head>
 <body>
 <div class="wrap">
@@ -120,7 +121,7 @@
   <button class="on" id="tabToday">Сегодня</button>
   <button id="tabWeek">Неделя</button>
 </div>
-<main id="viewToday"></main>
+<div id="rail" aria-label="Дни недели"></div><main id="viewToday"></main>
 <main id="viewWeek" class="hidden"></main>
 <div id="status"></div>
 </div>
@@ -141,24 +142,52 @@ try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.days){DATA=s.days;UPDA
 if(!DATA)DATA=JSON.parse(document.getElementById('data').textContent);
 function pad(n){return String(n).padStart(2,'0')}
 function keyOf(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
-function chip(t){const c={'Лаборатория':'c-lab','Лекция':'c-lec','Практика':'c-pra'}[t]||'c-oth';return '<span class="chip '+c+'">'+(t||'Занятие')+'</span>'}
+function chip(t){const c={'Лаборатория':'c-lab','Лекция':'c-lec','Практика':'c-pra'}[t]||'c-oth';return '<span class="chip '+c+'">'+esc(t||'Занятие')+'</span>'}
 function lessonCard(l,isNow){
-  return '<div class="card'+(isNow?' now':'')+'"><div class="row"><span class="time">'+TIMES[l.slot-1]+'</span>'+chip(l.type)+(isNow?'<span class="nowtag" style="margin-left:auto">сейчас</span>':'')+'</div><div class="subj">'+esc(l.text)+'</div></div>'}
+  return '<div class="card'+(isNow?' now':'')+'"><div class="row"><span class="time">'+TIMES[l.slot-1]+'</span>'+chip(l.type)+(isNow?'<span class="nowtag" style="margin-left:auto">сейчас</span>':'')+'</div><div class="subj">'+esc(l.text).replace(/\s+(\d{4})$/, '<br><span class="room">Ауд. $1</span>')+'</div></div>'}
 function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
 function nowSlot(){const n=new Date(),m=n.getHours()*60+n.getMinutes();
   const st=['09:00','10:50','13:20','15:10','17:00','18:45','20:25'],en=['10:35','12:25','14:55','16:45','18:35','20:20','22:00'];
   const p=s=>{const[a,b]=s.split(':');return +a*60+ +b};
   for(let i=0;i<7;i++)if(m>=p(st[i])&&m<=p(en[i]))return i+1;return 0}
+let selectedDay=null;
 function renderToday(){
-  const v=document.getElementById('viewToday'),d=new Date(),k=keyOf(d),ls=DATA[k]||[];
-  document.getElementById('hdrDate').textContent=WD[d.getDay()]+', '+d.getDate()+' '+MON[d.getMonth()]+' '+(d.getMonth()<7?d.getFullYear()+1:d.getFullYear());
-  if(!ls.length){
-    let next=null;const nd=new Date(d);
-    for(let i=1;i<=30&&!next;i++){nd.setDate(nd.getDate()+1);if(DATA[keyOf(nd)]&&DATA[keyOf(nd)].length)next=keyOf(nd)}
-    v.innerHTML='<div class="empty"><b>Сегодня пар нет</b>'+(next?'Ближайшие занятия: '+fmtShort(next):'Хорошо отдохните')+'</div>';
-    return}
-  const ns=nowSlot();
-  v.innerHTML=ls.map(l=>lessonCard(l,l.slot===ns)).join('')}
+ const v=document.getElementById('viewToday'),today=new Date();
+ const days=Array.from({length:7},(_,i)=>{
+   const d=new Date(today);d.setDate(d.getDate()-(d.getDay()+6)%7+i);return d
+ });
+ const d=days.find(day=>keyOf(day)===selectedDay)||today,k=keyOf(d),ls=DATA[k]||[],current=k===keyOf(today);
+ document.getElementById('hdrDate').textContent=today.toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'});
+ document.getElementById('tabToday').textContent=current?'Сегодня':fmtShort(k);
+ const rail=document.getElementById('rail');
+ rail.innerHTML=days.map(day=>{
+   const id=keyOf(day);
+   return '<button data-day="'+id+'" aria-label="'+fmtShort(id)+'" aria-pressed="'+(id===k)+'" class="'+(DATA[id]?.length?'busy':'')+'">'+WD[day.getDay()]+'<strong>'+day.getDate()+'</strong></button>'
+ }).join('');
+ const ns=current?nowSlot():0;
+ const time=pad(today.getHours())+':'+pad(today.getMinutes());
+ const next=ls.find(l=>TIMES[l.slot-1]?.slice(0,5)>time);
+ const active=current?(ns&&ls.find(l=>l.slot===ns)||next):null;
+ const count=new Set(ls.map(l=>l.slot)).size;
+ const summary=count+' '+(count===1?'пара':count<5?'пары':'пар');
+ let label=WD[d.getDay()]+', '+fmtShort(k),title=summary,detail='';
+ if(active){
+   label=(active.slot===ns?'Сейчас':'Дальше')+' · '+summary;
+   title=TIMES[active.slot-1].replace('-',' — ');
+   detail=[...new Set(ls.filter(l=>l.slot===active.slot).map(l=>l.text.split('\n')[0]))].join(' / ')
+ }else if(!count||(current&&!next)){
+   title=count?'Пары закончились':DATA[k]?'Пар нет':'Нет данных';
+   const future=Object.keys(DATA).filter(id=>id>k&&DATA[id].length).sort()[0];
+   detail=future?'Ближайшая пара '+fmtShort(future)+' в '+TIMES[DATA[future][0].slot-1].slice(0,5):'Проверьте обновления расписания'
+ }else detail=TIMES[ls[0].slot-1].slice(0,5)+' — '+TIMES[ls[ls.length-1].slot-1].slice(-5);
+ v.innerHTML='<section id="focus"><small>'+label+'</small><b>'+title+'</b><p>'+esc(detail)+'</p></section>'+ls.map(l=>lessonCard(l,l.slot===ns)).join('')
+}
+document.getElementById('rail').onclick=e=>{
+ const b=e.target.closest('button');if(!b)return;
+ selectedDay=b.dataset.day;renderToday()
+};
+setInterval(()=>{if(!document.hidden){renderToday();renderWeek()}},60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){renderToday();renderWeek()}});
 function fmtShort(k){const[y,m,d]=k.split('-').map(Number);return d+' '+MON[m-1]}
 function renderWeek(){
   const v=document.getElementById('viewWeek'),d=new Date(),tk=keyOf(d);
@@ -168,7 +197,7 @@ function renderWeek(){
     const dd=new Date(mon);dd.setDate(mon.getDate()+i);const k=keyOf(dd),ls=DATA[k]||[];
     html+='<div class="dayhead'+(k===tk?' today':'')+'"><b>'+WD[(dd.getDay()||7)%7]+', '+(dd.getDate())+' '+MON[dd.getMonth()]+'</b>'+(k===tk?'<span>сегодня</span>':'')+'</div>';
     if(!ls.length)html+='<div class="nodays">— пар нет —</div>';
-    else html+=ls.map(l=>'<div class="mini"><div class="t">'+TIMES[l.slot-1]+' · '+(l.type||'занятие')+'</div>'+esc(l.text.split('\n')[0])+'</div>').join('');
+    else html+=ls.map(l=>'<div class="mini"><div class="t">'+TIMES[l.slot-1]+' · '+esc(l.type||'занятие')+'</div>'+esc(l.text.split('\n')[0])+'</div>').join('');
   }
   v.innerHTML=html}
 function setStatus(msg){document.getElementById('status').innerHTML=msg}
@@ -223,17 +252,17 @@ async function refresh(){const btn=document.getElementById('btnRefresh');btn.cla
  btn.classList.remove('spin')}
 const THEME_KEY='rasp_theme';let theme=localStorage.getItem(THEME_KEY)||'dark';
 function applyTheme(){document.body.classList.toggle('light',theme==='light');
- document.querySelector('meta[name="theme-color"]').content=theme==='light'?'#f6f7f9':'#0a0c10'}
+ document.querySelector('meta[name="theme-color"]').content=theme==='light'?'#f4f4fa':'#101117'}
 document.getElementById('btnTheme').onclick=function(){theme=theme==='dark'?'light':'dark';localStorage.setItem(THEME_KEY,theme);applyTheme()};
 applyTheme();
 const tT=document.getElementById('tabToday'),tW=document.getElementById('tabWeek');
-function showTab(week){tT.classList.toggle('on',!week);tW.classList.toggle('on',week);
+function showTab(week){document.getElementById('rail').hidden=week;if(week){selectedDay=null;renderToday()}tT.classList.toggle('on',!week);tW.classList.toggle('on',week);
  document.getElementById('seg').classList.toggle('week',week);
  document.getElementById('viewToday').classList.toggle('hidden',week);
  document.getElementById('viewWeek').classList.toggle('hidden',!week);
  const v=document.getElementById(week?'viewWeek':'viewToday');
  v.classList.remove('anim');void v.offsetWidth;v.classList.add('anim')}
-tT.onclick=()=>showTab(false);tW.onclick=()=>showTab(true);
+tT.onclick=()=>{selectedDay=null;renderToday();showTab(false)};tW.onclick=()=>showTab(true);
 document.getElementById('btnRefresh').onclick=refresh;
 render();
 </script>
