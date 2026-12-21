@@ -119,10 +119,13 @@
 <div class="seg" id="seg">
   <span class="thumb"></span>
   <button class="on" id="tabToday">Сегодня</button>
-  <button id="tabWeek">Неделя</button>
+  <button id="tabWeek">Неделя</button><button id="tabYear">Весь год</button>
 </div>
 <div id="rail" aria-label="Дни недели"></div><main id="viewToday"></main>
 <main id="viewWeek" class="hidden"></main>
+<main id="viewYear" class="hidden">
+<div class="yearbar"><button id="closeYear" aria-label="К расписанию на сегодня">←</button><div><strong id="yearLabel"></strong><a id="original" target="_blank" rel="noopener">КузГТУ ↗</a></div><button id="jump">Текущая неделя</button></div>
+<div id="weeks"></div></main>
 <div id="status"></div>
 </div>
 <nav class="tabbar">
@@ -186,23 +189,63 @@ document.getElementById('rail').onclick=e=>{
  const b=e.target.closest('button');if(!b)return;
  selectedDay=b.dataset.day;renderToday()
 };
-setInterval(()=>{if(!document.hidden){renderToday();renderWeek()}},60000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){renderToday();renderWeek()}});
 function fmtShort(k){const[y,m,d]=k.split('-').map(Number);return d+' '+MON[m-1]}
-function renderWeek(){
-  const v=document.getElementById('viewWeek'),d=new Date(),tk=keyOf(d);
-  const mon=new Date(d);mon.setDate(d.getDate()-((d.getDay()+6)%7));
-  let html='';
-  for(let i=0;i<7;i++){
-    const dd=new Date(mon);dd.setDate(mon.getDate()+i);const k=keyOf(dd),ls=DATA[k]||[];
-    html+='<div class="dayhead'+(k===tk?' today':'')+'"><b>'+WD[(dd.getDay()||7)%7]+', '+(dd.getDate())+' '+MON[dd.getMonth()]+'</b>'+(k===tk?'<span>сегодня</span>':'')+'</div>';
-    if(!ls.length)html+='<div class="nodays">— пар нет —</div>';
-    else html+=ls.map(l=>'<div class="mini"><div class="t">'+TIMES[l.slot-1]+' · '+esc(l.type||'занятие')+'</div>'+esc(l.text.split('\n')[0])+'</div>').join('');
+const byId=id=>document.getElementById(id);
+function monday(d){
+ const m=new Date(d);m.setHours(12,0,0,0);m.setDate(m.getDate()-(m.getDay()+6)%7);return m
+}
+function plus(d,n){const v=new Date(d);v.setDate(v.getDate()+n);return v}
+function schoolYear(d){
+ const y=d.getFullYear();
+ return d>=monday(new Date(y,8,1))?y:y-1
+}
+function weekBody(mon){
+ const today=keyOf(new Date());
+ let html='';
+ for(let i=0;i<7;i++){
+  const d=plus(mon,i),k=keyOf(d),ls=DATA[k];
+  html+='<div class="dayhead'+(k===today?' today':'')+'"><b>'+WD[d.getDay()]+', '+fmtShort(k)+'</b>'+(k===today?'<span>сегодня</span>':'')+'</div>';
+  html+=ls?.length?ls.map(l=>'<div class="mini"><div class="t">'+TIMES[l.slot-1]+' · '+esc(l.type||'Занятие')+'</div>'+esc(l.text)+'</div>').join(''):'<div class="nodays">'+(ls?'Пар нет':'Нет данных')+'</div>'
+ }
+ return html
+}
+function renderWeek(){byId('viewWeek').innerHTML=weekBody(monday(new Date()))}
+let yearFocus='',yearStart=0;
+function renderYear(reset=false){
+ const now=new Date(),current=keyOf(monday(now)),y=schoolYear(now);
+ if(reset||yearStart!==y)yearFocus=current;
+ yearStart=y;
+ const end=monday(new Date(y+1,8,1)),list=byId('weeks');
+ let html='',n=0;
+ for(let d=monday(new Date(y,8,1));d<end;d=plus(d,7)){
+  const id=keyOf(d),last=plus(d,6);
+  const rows=Array.from({length:7},(_,i)=>DATA[keyOf(plus(d,i))]);
+  const count=rows.filter(ls=>ls?.length).length;
+  const info=count?count+' дн. с занятиями':rows.every(Boolean)?'Пар нет':'Нет данных';
+  html+='<details data-id="'+id+'" class="'+(id===current?'current':'')+'"><summary><span class="num">'+(++n)+'</span><span>'+fmtShort(id)+' — '+fmtShort(keyOf(last))+'<small>'+(id===current?'Сейчас · ':'')+info+'</small></span></summary><div class="inside"></div></details>'
+ }
+ byId('yearLabel').textContent=y+' / '+(y+1);
+ list.innerHTML=html;
+ list.querySelectorAll('details').forEach(el=>{
+  const id=el.dataset.id;
+  const fill=()=>{el.lastElementChild.innerHTML=weekBody(new Date(id+'T12:00:00'))};
+  if(id===yearFocus){fill();el.open=true}
+  el.ontoggle=()=>{
+   if(el.open){
+    if(!el.lastElementChild.childElementCount)fill();
+    yearFocus=id
+   }else{el.lastElementChild.replaceChildren();if(yearFocus===id)yearFocus=''}
   }
-  v.innerHTML=html}
+ });
+}
+function jumpCurrent(){
+ const el=byId('weeks').querySelector('.current');
+ if(!el.open){el.lastElementChild.innerHTML=weekBody(monday(new Date()));el.open=true}
+ yearFocus=el.dataset.id;
+ el.scrollIntoView({block:'start'})
+}
+byId('jump').onclick=jumpCurrent;
 function setStatus(msg){document.getElementById('status').innerHTML=msg}
-function render(){renderToday();renderWeek();
-  setStatus(UPDATED?'Данные обновлены: '+new Date(UPDATED).toLocaleString('ru-RU')+'<br>Кнопка ⟳ подтянет свежие данные с сайта КузГТУ':'Встроенная копия расписания. Нажмите ⟳ для проверки обновлений')}
 const URL_RASP='https://kuzstu.ru/web-content/sitecontent/studentu/raspisanie/%D0%98%D0%98%D0%B1-251.html';
 const MONR={'января':1,'февраля':2,'марта':3,'апреля':4,'мая':5,'июня':6,'июля':7,'августа':8,'сентября':9,'октября':10,'ноября':11,'декабря':12};
 const INIT=/[А-ЯЁ][а-яё]+\s+[А-ЯЁ]\.[А-ЯЁ]\.|[А-ЯЁ][а-яё]+\s+[А-ЯЁ]{2}\b/;
@@ -212,7 +255,10 @@ function parseHtml(html){const days={};
  for(const tbl of tbls){const rows=tbl.match(/<TR[\s\S]*?<\/TR>/gi)||[];
   for(const row of rows){const cells=row.match(/<TD[\s\S]*?<\/TD>/gi)||[];if(cells.length<8)continue;
    const m=cellText(cells[0]).match(/^([А-ЯЁ][а-яё]{2}),\s*(\d{1,2})\s+([а-яё]+)/);if(!m)continue;
-   const mon=MONR[m[3]];if(!mon)continue;const year=mon===1?2027:2026;
+   const mon=MONR[m[3]];if(!mon)continue;const dow=['Вск','Пнд','Втр','Срд','Чтв','Птн','Сбт'].indexOf(m[1]);
+   const base=schoolYear(new Date())+(mon<8||(mon===8&&+m[2]<25)?1:0);
+   const year=[base,base-1,base+1].find(y=>new Date(y,mon-1,+m[2]).getDay()===dow);
+   if(!year)continue;
    const key=year+'-'+String(mon).padStart(2,'0')+'-'+m[2].padStart(2,'0');const ls=[];
    for(let s=1;s<=7;s++){let raw=cells[s]?cellText(cells[s]):'';if(!raw)continue;
     const lessons=[];
@@ -223,48 +269,90 @@ function parseHtml(html){const days={};
      ls.push({slot:s,type:t,text:body})}}
    days[key]=ls}}
  return days}
-// Цепочка источников:
-// 1) ./data/rasp.html — копия расписания, которую GitHub Actions скачивает раз в сутки (тот же домен, CORS не нужен);
-// 2) прямой запрос к kuzstu.ru;
-// 3) публичные CORS-прокси (по очереди).
-const LOCAL_RASP='./data/rasp.html';
-const PROXIES=[
- {name:'allorigins',url:u=>'https://api.allorigins.win/raw?url='+encodeURIComponent(u)},
- {name:'corsproxy.io',url:u=>'https://corsproxy.io/?'+encodeURIComponent(u)},
- {name:'codetabs',url:u=>'https://api.codetabs.com/v1/proxy?quest='+encodeURIComponent(u)}];
-async function fetchHtml(url){ // пробует все источники по очереди, валидирует ответ
- for(const src of [{name:'github',url:LOCAL_RASP},{name:'напрямую',url:url}].concat(PROXIES)){
-  try{const r=await fetch(src.url,{cache:'no-store'});if(!r.ok)continue;
-   const html=new TextDecoder('windows-1251').decode(await r.arrayBuffer());
-   if(!/<TABLE/i.test(html))continue; // ответ прокси не тот HTML
-   const days=parseHtml(html);
-   if(Object.keys(days).length<10)continue; // парсер нашёл слишком мало дней — пробуем следующий источник
-   return {days:days,source:src.name}
-  }catch(e){} }
- return null}
-async function refresh(){const btn=document.getElementById('btnRefresh');btn.classList.add('spin');
- setStatus('Обновляю данные с сайта КузГТУ…');
- const res=await fetchHtml(URL_RASP);
- if(res){DATA=res.days;UPDATED=Date.now();localStorage.setItem(KEY,JSON.stringify({days:res.days,updated:UPDATED}));
-  render();setStatus('Данные обновлены с сайта КузГТУ'+({'github':' (копия GitHub Actions)','напрямую':''}[res.source]||' (через прокси: '+res.source+')'))}
- else{render();
-  setStatus('Не удалось обновить: все источники недоступны.<br>Расписание на сайте: <a href="'+URL_RASP+'" style="color:var(--acc)">kuzstu.ru · ИИб-251</a>')}
- btn.classList.remove('spin')}
+let pending=false,lastTry=0;
+async function refresh(manual=false){
+ if(pending||(!manual&&(document.hidden||Date.now()-lastTry<300000||Date.now()-UPDATED<3600000)))return;
+ pending=true;lastTry=Date.now();
+ const btn=byId('btnRefresh');btn.classList.add('spin');
+ if(manual)setStatus('Проверяем расписание…');
+ try{
+  for(const url of [URL_RASP,'https://raw.githubusercontent.com/nowicmisha2007-del/raspisanie-iib251/main/data/rasp.html','./data/rasp.html']){
+   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),6500);
+   try{
+    const r=await fetch(url,{cache:'no-store',signal:controller.signal});
+    if(!r.ok)continue;
+    const bytes=await r.arrayBuffer();
+    let html=new TextDecoder().decode(bytes);
+    if(!html.includes('ИИб-251')){
+     const raw=html.includes('ÈÈá-251')?Uint8Array.from(html,c=>c.charCodeAt(0)):bytes;
+     html=new TextDecoder('windows-1251').decode(raw)
+    }
+    if(!html.includes('ИИб-251'))continue;
+    const days=parseHtml(html),keys=Object.keys(days).sort();
+    if(keys.length<10||!Object.values(days).some(ls=>ls.length))continue;
+    if(url.startsWith('.')&&UPDATED)continue;
+    const merged={...DATA,...days};
+    const changed=JSON.stringify(merged)!==JSON.stringify(DATA);
+    DATA=merged;UPDATED=Date.now();
+    try{localStorage.setItem(KEY,JSON.stringify({days:DATA,updated:UPDATED}))}catch{}
+    if(changed){const top=byId('weeks').querySelector('.current')?.getBoundingClientRect().top;paint();if(mode==='Year'&&top!==undefined&&yearFocus===keyOf(monday(new Date())))window.scrollBy(0,byId('weeks').querySelector('.current').getBoundingClientRect().top-top)}
+    setStatus((url===URL_RASP?'КузГТУ':'Копия КузГТУ')+' · проверено '+new Date().toLocaleString('ru-RU'));
+    return
+   }catch{}finally{clearTimeout(timeout)}
+  }
+  setStatus('Нет обновления · показано сохранённое расписание')
+ }finally{pending=false;btn.classList.remove('spin')}
+}
 const THEME_KEY='rasp_theme';let theme=localStorage.getItem(THEME_KEY)||'dark';
 function applyTheme(){document.body.classList.toggle('light',theme==='light');
  document.querySelector('meta[name="theme-color"]').content=theme==='light'?'#f4f4fa':'#101117'}
 document.getElementById('btnTheme').onclick=function(){theme=theme==='dark'?'light':'dark';localStorage.setItem(THEME_KEY,theme);applyTheme()};
 applyTheme();
-const tT=document.getElementById('tabToday'),tW=document.getElementById('tabWeek');
-function showTab(week){document.getElementById('rail').hidden=week;if(week){selectedDay=null;renderToday()}tT.classList.toggle('on',!week);tW.classList.toggle('on',week);
- document.getElementById('seg').classList.toggle('week',week);
- document.getElementById('viewToday').classList.toggle('hidden',week);
- document.getElementById('viewWeek').classList.toggle('hidden',!week);
- const v=document.getElementById(week?'viewWeek':'viewToday');
- v.classList.remove('anim');void v.offsetWidth;v.classList.add('anim')}
-tT.onclick=()=>{selectedDay=null;renderToday();showTab(false)};tW.onclick=()=>showTab(true);
-document.getElementById('btnRefresh').onclick=refresh;
-render();
+let mode='Today',lastDate=keyOf(new Date()),lastSlot=nowSlot();
+function paint(){
+ if(mode==='Today')renderToday();
+ else if(mode==='Week')renderWeek();
+ else renderYear()
+}
+function showTab(next){
+ mode=next;
+ for(const id of ['Today','Week','Year']){
+  byId('tab'+id).classList.toggle('on',id===mode);
+  byId('tab'+id).setAttribute('aria-pressed',String(id===mode));
+  byId('view'+id).classList.toggle('hidden',id!==mode)
+ }
+ byId('seg').classList.toggle('week',mode==='Week');
+ byId('seg').classList.toggle('year',mode==='Year');
+ byId('rail').hidden=mode!=='Today';
+ selectedDay=null;byId('tabToday').textContent='Сегодня';
+ if(mode==='Year'){renderYear(true);jumpCurrent();return}
+ paint();
+ byId('view'+mode).classList.add('anim');
+ window.scrollTo(0,0)
+}
+for(const id of ['Today','Week','Year'])byId('tab'+id).onclick=()=>showTab(id);
+byId('btnRefresh').onclick=()=>refresh(true);
+byId('original').href=URL_RASP;
+byId('closeYear').onclick=()=>showTab('Today');
+function resume(){
+ if(document.hidden)return;
+ const date=keyOf(new Date()),slot=nowSlot();
+ if(date!==lastDate||slot!==lastSlot){
+  const rollover=date!==lastDate;
+  if(rollover)selectedDay=null;
+  lastDate=date;lastSlot=slot;
+  if(rollover||mode==='Today')paint();
+  if(rollover&&mode==='Year')jumpCurrent()
+ }
+ refresh()
+}
+document.addEventListener('visibilitychange',resume);
+window.addEventListener('pageshow',resume);
+window.addEventListener('online',()=>{lastTry=0;resume()});
+setInterval(resume,30000);
+renderToday();
+setStatus(UPDATED?'Проверено '+new Date(UPDATED).toLocaleString('ru-RU'):'Сохранённое расписание');
+setTimeout(resume,350);
 </script>
 <script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(function(){})}</script>
 </body>

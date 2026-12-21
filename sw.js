@@ -1,4 +1,4 @@
-const CACHE = 'rasp-iib251-v8';
+const CACHE = 'rasp-iib251-v9';
 const ASSETS = ['./','./design.css', './index.html', './notes.html', './notes.js', './base.html', './base.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './data/rasp.html'];
 
 self.addEventListener('install', e => {
@@ -14,13 +14,12 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
   const url = new URL(e.request.url);
-  // запросы к сайту КузГТУ не кэшируем — только сеть
-  if (url.origin !== self.location.origin) return;
-  e.respondWith(
-    fetch(e.request).then(r => {
-      const copy = r.clone();
-      caches.open(CACHE).then(c => c.put(e.request, copy)).catch(() => {});
-      return r;
-    }).catch(() => caches.match(e.request).then(m => m || caches.match('./index.html')))
-  );
+  if(e.request.cache==='reload'||url.origin!==self.location.origin || url.pathname.endsWith('/data/rasp.html')) return;
+  const update=caches.open(CACHE).then(async cache=>{
+    const response=await fetch(e.request);
+    if(response.ok)await cache.put(e.request,response.clone());
+    return response;
+  });
+  e.waitUntil(update.catch(()=>{}));
+  e.respondWith(caches.match(e.request,{cacheName:CACHE}).then(hit=>hit||update));
 });

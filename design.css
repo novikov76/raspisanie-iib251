@@ -39,3 +39,25 @@ h1{font-size:23px;letter-spacing:-.8px}
 #status{line-height:1.6}
 @media(max-width:370px){header{gap:6px}.logo{display:none}h1{font-size:20px}.sub{font-size:11px}}
 #rail[hidden]{display:none}
+
+a,button,summary{touch-action:manipulation}
+.tabbar a:active,.seg button:active,.yearbar button:active,summary:active{transform:scale(.97);transition-duration:45ms}
+.seg .thumb{width:calc((100% - 8px)/3);transition-duration:.19s}
+.seg.year .thumb{transform:translateX(200%)}
+.seg button{font-size:clamp(12px,3.4vw,14px)}
+main.anim,.card,.mini{animation-duration:.24s}
+.yearbar{display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(10px + env(safe-area-inset-top)) 0 10px}
+.yearbar a{display:block;color:var(--acc);font-size:12px;text-decoration:none;margin-top:3px}
+.yearbar button{background:var(--card);border:none;color:var(--txt);border-radius:16px;min-height:44px;padding:0 12px;font-size:20px;cursor:pointer}
+#jump{margin-left:auto;background:var(--acc);color:var(--ink);font-weight:650;font-size:13px}
+#weeks details{scroll-margin-top:calc(78px + env(safe-area-inset-top));margin-bottom:9px}
+#weeks summary{display:flex;align-items:center;gap:12px;padding:13px;background:var(--card);border:1px solid var(--line);border-radius:20px;font-size:15px;font-weight:650;cursor:pointer}
+#weeks summary::-webkit-details-marker{display:none}
+#weeks summary:after{content:'';margin:0 7px 0 auto;width:7px;height:7px;border:solid var(--mut);border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .18s}
+#weeks [open] summary:after{transform:rotate(225deg)}
+#weeks small{display:block;color:var(--mut);margin-top:4px;font-weight:500}
+.num{display:grid;place-items:center;width:40px;height:40px;background:var(--card-hi);color:var(--acc);border-radius:14px}
+#weeks .current summary{border-color:var(--acc)}
+.current .num{background:var(--acc);color:var(--ink)}
+.inside{padding:0 5px 12px}
+@media(max-width:350px){.yearbar{gap:5px;font-size:13px}#jump{padding:0 7px;font-size:12px}}
