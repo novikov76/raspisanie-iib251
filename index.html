@@ -183,7 +183,7 @@ function renderToday(){
    const future=Object.keys(DATA).filter(id=>id>k&&DATA[id].length).sort()[0];
    detail=future?'Ближайшая пара '+fmtShort(future)+' в '+TIMES[DATA[future][0].slot-1].slice(0,5):'Проверьте обновления расписания'
  }else detail=TIMES[ls[0].slot-1].slice(0,5)+' — '+TIMES[ls[ls.length-1].slot-1].slice(-5);
- v.innerHTML='<section id="focus"><small>'+label+'</small><b>'+title+'</b><p>'+esc(detail)+'</p></section>'+ls.map(l=>lessonCard(l,l.slot===ns)).join('')
+ v.innerHTML='<section id="focus"><small>'+label+'</small><b>'+title+'</b><p>'+esc(detail)+'</p></section><div class="agenda">'+ls.map(l=>lessonCard(l,l.slot===ns)).join('')+'</div>'
 }
 document.getElementById('rail').onclick=e=>{
  const b=e.target.closest('button');if(!b)return;
@@ -204,8 +204,9 @@ function weekBody(mon){
  let html='';
  for(let i=0;i<7;i++){
   const d=plus(mon,i),k=keyOf(d),ls=DATA[k];
-  html+='<div class="dayhead'+(k===today?' today':'')+'"><b>'+WD[d.getDay()]+', '+fmtShort(k)+'</b>'+(k===today?'<span>сегодня</span>':'')+'</div>';
+  html+='<section class="weekday"><div class="dayhead'+(k===today?' today':'')+'"><b>'+WD[d.getDay()]+', '+fmtShort(k)+'</b>'+(k===today?'<span>сегодня</span>':'')+'</div>';
   html+=ls?.length?ls.map(l=>'<div class="mini"><div class="t">'+TIMES[l.slot-1]+' · '+esc(l.type||'Занятие')+'</div>'+esc(l.text)+'</div>').join(''):'<div class="nodays">'+(ls?'Пар нет':'Нет данных')+'</div>'
+  html+='</section>'
  }
  return html
 }
