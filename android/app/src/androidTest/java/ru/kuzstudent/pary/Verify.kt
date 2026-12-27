@@ -32,7 +32,22 @@ class Verify:Instrumentation(){
     check(3 in c.table("ПСб-261")!!.subs)
    }
    check(c.palettes(false).size>=16)
-   val sizes=listOf(116 to 110,144 to 148,226 to 126,254 to 144,296 to 152,320 to 316,350 to 360,372 to 380)
+   val testStore="verify-library"
+   c.deleteSharedPreferences(testStore)
+   val records=Library(c,testStore)
+   val n=Entry(title="Проверка",text="Текст",pinned=true,color="#ebadbb")
+   val b=Entry(base=true,title="Формулы",category="Физика")
+   records.save(n);records.save(b);records.addCategory(b.category)
+   val copy=records.export()
+   records.delete(n);records.delete(b)
+   check(records.merge(copy)==2)
+   check(records.merge(copy)==0)
+   check(records.list(false)==listOf(n)&&records.list(true)==listOf(b))
+   check(records.categories()==listOf("Физика"))
+   records.save(n.copy(title="Новый текст"))
+   check(records.merge(copy)==0&&records.list(false).single().title=="Новый текст")
+   c.deleteSharedPreferences(testStore)
+   val sizes=listOf(334 to 182,340 to 369,116 to 110,144 to 148,226 to 126,254 to 144,296 to 152,320 to 316,350 to 360,372 to 380)
    var count=0
    runOnMainSync{
     for((w,h) in sizes)for(d in listOf(day,day.plusDays(2),day.plusYears(3))){
@@ -43,7 +58,13 @@ class Verify:Instrumentation(){
      view.measure(dimension(w),dimension(h))
      view.layout(0,0,view.measuredWidth,view.measuredHeight)
      check((view.findViewById<View>(R.id.grid).visibility==View.VISIBLE)==(h>=290))
-     check(view.findViewById<TextView>(R.id.r0).text.isNotBlank())
+     val empty=view.findViewById<View>(R.id.empty).visibility==View.VISIBLE
+     check(view.findViewById<TextView>(if(empty)R.id.emptyTitle else R.id.r0).text.isNotBlank())
+     if(w==334&&d==day&&day in table.days){
+      check(view.findViewById<View>(R.id.line2).visibility==View.VISIBLE)
+      val detail=view.findViewById<View>(R.id.note2)
+      check(detail.bottom<=(detail.parent as View).height)
+     }
      check(view.findViewById<View>(R.id.status).bottom<=view.height)
      count++
     }

@@ -23,16 +23,17 @@ fun LocalDate.fmt(pattern:String)=format(DateTimeFormatter.ofPattern(pattern,ru)
 fun LocalDate.monday()=minusDays(dayOfWeek.value-1L)
 fun nowTime()=LocalTime.now().toString().take(5)
 fun Context.prefs()=getSharedPreferences("pary",Context.MODE_PRIVATE)
-fun valid(s:String)=s.matches(Regex("[А-Яа-яЁё]{1,14}-[0-9]{3,5}"))
-data class Choice(val group:String=HOME,val sub:Int=0,val theme:String="Сирень",val alpha:Int=100,val light:Boolean=false){
+private val groupName=Regex("[А-Яа-яЁё]{1,14}-[0-9]{3,5}")
+fun valid(s:String)=groupName.matches(s)
+data class Choice(val group:String=HOME,val sub:Int=0,val theme:String="Сакура",val alpha:Int=100,val light:Boolean=false){
  fun save(c:Context,id:Int){
-  c.prefs().edit().putString("opt$id",JSONObject().put("group",group).put("sub",sub).put("theme",theme).put("alpha",alpha).put("light",light).toString()).apply()
+  c.prefs().edit().remove("page$id").putString("opt$id",JSONObject().put("group",group).put("sub",sub).put("theme",theme).put("alpha",alpha).put("light",light).toString()).apply()
  }
  val title get()=group+if(sub>0)"  ·  $sub п/г" else ""
 }
 fun Context.choice(id:Int):Choice{
  val obj=JSONObject(prefs().getString("opt$id",prefs().getString("opt0","{}"))!!)
- return Choice(obj.optString("group",HOME),obj.optInt("sub"),obj.optString("theme","Сирень"),obj.optInt("alpha",100),obj.optBoolean("light"))
+ return Choice(obj.optString("group",HOME),obj.optInt("sub"),obj.optString("theme","Сакура"),obj.optInt("alpha",100),obj.optBoolean("light"))
 }
 data class Palette(val bg:Int,val card:Int,val fg:Int,val ac:Int,val muted:Int,val dots:Int=ac,val today:Int=ac)
 fun color(hex:String)=Color.parseColor("#"+hex.removePrefix("#").take(6))
@@ -42,7 +43,9 @@ fun imported(o:JSONObject):Palette{
  fun get(k:String)=color(c.getString(k))
  return Palette(get("bg"),get("card-hi"),get("txt"),get("acc"),get("mut"),get("dots"),get("today"))
 }
-fun Context.palettes(light:Boolean):Map<String,Palette>{
+private val builtIns=android.util.LruCache<Boolean,Map<String,Palette>>(2)
+private fun Context.defaults(light:Boolean):Map<String,Palette>{
+ builtIns.get(light)?.let{return it}
  val o=JSONObject(assets.open("palettes.js").bufferedReader().use{it.readText()}.substringAfter("window.Palettes=").substringBefore(";"))
  val out=linkedMapOf<String,Palette>()
  for(k in o.keys()){
@@ -50,10 +53,18 @@ fun Context.palettes(light:Boolean):Map<String,Palette>{
   out[k]=if(light)Palette(color("f4f4fa"),Color.WHITE,color("19192b"),v[4],color("60637b"))
    else Palette(v[0],v[1],v[2],v[3],color("afb2c6"))
  }
+ builtIns.put(light,out)
+ return out
+}
+fun Context.palettes(light:Boolean):Map<String,Palette>{
+ val out=defaults(light).toMutableMap()
  for((key,value) in prefs().all)if(key.startsWith("custom:"))runCatching{out[key.drop(7)]=imported(JSONObject(value.toString()))}
  return out
 }
-fun Context.palette(opt:Choice)=palettes(opt.light).let{it[opt.theme]?:it.values.first()}
+fun Context.palette(opt:Choice):Palette{
+ val themes=defaults(opt.light)
+ return themes[opt.theme]?:palettes(opt.light)[opt.theme]?:themes.values.first()
+}
 data class Lesson(val slot:Int,val sub:Int,val kind:String,val name:String,val teacher:String,val room:String){
  val start get()=starts[slot-1]
  val end get()=ends[slot-1]
@@ -86,7 +97,10 @@ class Table(text:String,group:String){
   }
   require(days.size>=7&&days.values.any{it.isNotEmpty()})
  }
- fun rows(day:LocalDate,sub:Int)=days[day].orEmpty().filter{sub==0||it.sub==0||it.sub==sub}
+ fun rows(day:LocalDate,sub:Int):List<Lesson>{
+  val rows=days[day].orEmpty()
+  return if(sub==0||rows.isEmpty())rows else rows.filter{it.sub==0||it.sub==sub}
+ }
  fun upcoming(day:LocalDate,sub:Int)=days.keys.firstOrNull{it>day&&rows(it,sub).isNotEmpty()}
 }
 data class Group(val name:String,val subtitle:String)
@@ -105,15 +119,21 @@ private fun <T> Context.local(file:String,parse:(String)->T):T{
  }
 }
 fun Context.groups()=local("groups.json",::parseGroups)
+// Do not lock on the network worker while opening a day or resuming an activity.
+private val schedules=android.util.LruCache<String,Table>(3)
 fun Context.table(group:String):Table?{
+ schedules.get(group)?.let{return it}
  if(!valid(group))return null
- return runCatching{local("groups/$group.json"){Table(it,group)}}.getOrNull()
+ val parsed=runCatching{local("groups/$group.json"){Table(it,group)}}.getOrNull()?:return null
+ return synchronized(schedules){
+  schedules.get(group)?:parsed.also{schedules.put(group,it)}
+ }
 }
 private fun Context.fetch(path:String,check:(String)->Unit){
  val con=URL(SOURCE+Uri.encode(path,"/")).openConnection() as HttpURLConnection
  try{
   con.connectTimeout=9000;con.readTimeout=9000
-  con.setRequestProperty("User-Agent","Pary-Android/1.0")
+  con.setRequestProperty("User-Agent","Pary-Android/1.1")
   require(con.responseCode==200)
   val data=con.inputStream.use{stream->
    val buf=ByteArray(8192);val out=java.io.ByteArrayOutputStream()
@@ -128,7 +148,11 @@ private fun Context.fetch(path:String,check:(String)->Unit){
 }
 @Synchronized fun Context.syncGroup(group:String):Boolean{
  if(!valid(group))return false
- val ok=runCatching{fetch("groups/$group.json"){Table(it,group)}}.isSuccess
+ val ok=runCatching{
+  lateinit var updated:Table
+  fetch("groups/$group.json"){updated=Table(it,group)}
+  schedules.put(group,updated)
+ }.isSuccess
  prefs().edit().putBoolean("error$group",!ok).apply()
  return ok
 }

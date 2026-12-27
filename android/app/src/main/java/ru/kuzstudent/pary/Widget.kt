@@ -61,80 +61,119 @@ fun Context.card(id:Int,opt:Choice,data:Table?,date:LocalDate,w:Int,h:Int):Remot
  val p=palette(opt)
  val today=LocalDate.now()
  val now=nowTime()
- val small=w<208
+ val small=w<244
  val calendar=h>=290&&!small
- val rowSpace=h-58-(if(calendar)196 else 0)
- val n=if(small)1 else (rowSpace/36).coerceIn(1,if(calendar||h>=186)3 else 2)
+ val rowSpace=h-63-(if(calendar)186 else 0)
+ val rowMin=36f*resources.configuration.fontScale.coerceIn(1f,1.12f)
+ val n=if(small)1 else (rowSpace/rowMin).toInt().coerceIn(1,3)
  val v=RemoteViews(packageName,R.layout.widget)
  fun visible(view:Int,on:Boolean)=v.setViewVisibility(view,if(on)View.VISIBLE else View.GONE)
  fun text(view:Int,s:CharSequence,c:Int=p.fg){v.setTextViewText(view,s);v.setTextColor(view,c)}
  fun act(view:Int,action:String,day:LocalDate=date){
+  if(id==0)return
   val intent=Intent(this,ScheduleWidget::class.java).setAction(packageName+"."+action).setData(Uri.parse("pary://widget/$id/$day/$action"))
   v.setOnClickPendingIntent(view,PendingIntent.getBroadcast(this,0,intent,FLAGS))
  }
  fun open(view:Int,edit:Boolean=false){
+  if(id==0)return
   val i=Intent(this,Main::class.java).setData(Uri.parse("pary://open/$id/$date/$edit")).putExtra("widget",id).putExtra("day",date.toString()).putExtra("edit",edit)
   v.setOnClickPendingIntent(view,PendingIntent.getActivity(this,0,i,FLAGS))
  }
- v.setInt(R.id.background,"setColorFilter",p.bg)
- v.setInt(R.id.background,"setImageAlpha",opt.alpha*255/100)
- text(R.id.title,(if(w<304)opt.group else opt.title)+" ⌄",p.ac);open(R.id.title,true)
- // Respect the font scale while reserving enough room for both lines in a small cell.
- fun size(view:Int,sp:Float){
-  val factor=resources.configuration.fontScale.coerceIn(0.9f,1.18f)
-  v.setTextViewTextSize(view,TypedValue.COMPLEX_UNIT_DIP,sp*factor)
+ fun paint(view:Int,c:Int,opacity:Int=100){
+  v.setInt(view,"setColorFilter",c)
+  v.setInt(view,"setImageAlpha",opacity*255/100)
  }
+ val ink=if(Color.luminance(p.ac)>.23)Color.rgb(24,22,40) else Color.WHITE
+ paint(R.id.background,p.bg,opt.alpha)
+ visible(R.id.logo,w>=268)
+ paint(R.id.logoTile,p.ac);paint(R.id.logoInk,ink);open(R.id.logo,true)
+ text(R.id.title,(if(w<350)opt.group else opt.title)+" ⌄",p.fg);open(R.id.title,true)
+ val factor=resources.configuration.fontScale.coerceIn(.9f,1.12f)
+ fun size(view:Int,sp:Float){v.setTextViewTextSize(view,TypedValue.COMPLEX_UNIT_DIP,sp*factor)}
  size(R.id.title,if(w<260)12f else 14f)
  size(R.id.day,11f)
- visible(R.id.prev,!small);visible(R.id.next,!small);visible(R.id.day,!small)
+ visible(R.id.nav,!small)
+ paint(R.id.navTile,p.card,opt.alpha)
+ paint(R.id.refresh,p.ac)
  text(R.id.day,if(date==today)"Сегодня" else date.fmt("d MMM"),p.fg)
- for(item in listOf(R.id.prev,R.id.next,R.id.refresh,R.id.left,R.id.right))v.setTextColor(item,p.ac)
+ for(item in listOf(R.id.prev,R.id.next,R.id.left,R.id.right))v.setTextColor(item,p.ac)
  act(R.id.prev,"day",date.minusDays(1));act(R.id.next,"day",date.plusDays(1));act(R.id.day,"day",today);act(R.id.refresh,"refresh")
  val all=data?.rows(date,opt.sub).orEmpty()
  val remaining=if(date==today)all.filter{it.end>now} else all
- val upcoming=data?.upcoming(date,opt.sub)
- val ids=intArrayOf(R.id.r0,R.id.r1,R.id.r2)
- val shown=maxOf(1,minOf(n,remaining.size))
- for((i,view) in ids.withIndex()){
-  visible(intArrayOf(R.id.line0,R.id.line1,R.id.line2)[i],i<shown);if(i>=shown)continue
-  val l=remaining.getOrNull(i)
-  val title=when{
-   l!=null->if(small)l.start+"  "+l.short else l.short
-   data==null||date !in data.days->"Нет данных"
-   all.isEmpty()->"Пар нет"
-   else->"Пары закончились"
-  }
+ val pages=maxOf(1,(remaining.size+n-1)/n)
+ val page=if(prefs().getString("pageDate$id","")==date.toString())prefs().getInt("page$id",0).mod(pages) else 0
+ val first=minOf(page*n,(remaining.size-n).coerceAtLeast(0))
+ val shown=remaining.drop(first).take(n)
+ val rowHeight=rowSpace/maxOf(1,shown.size)
+ visible(R.id.empty,shown.isEmpty())
+ if(shown.isEmpty()){
+  val later=data?.upcoming(date,opt.sub)
+  val last=data?.days?.keys?.lastOrNull{it<date&&data.rows(it,opt.sub).isNotEmpty()}
+  val target=later?:last
+  val title=when{data==null||date !in data.days->"Нет данных";all.isEmpty()->"Пар нет";else->"Пары закончились"}
   val note=when{
-   l!=null -> if(small)listOf(l.room,if(l.sub!=0)l.sub.toString()+" п/г" else "").filter{it.isNotBlank()}.joinToString(" · ") else l.details
-   upcoming!=null->"Дальше · "+upcoming.fmt("d MMM")+" в "+data!!.rows(upcoming,opt.sub).first().start
-   data==null||date !in data.days->"Нажмите ↻"
-   else->"Открыть расписание"
+   target==null->"Открыть расписание  ›"
+   small->target.fmt("d MMM")+"  →"
+   later!=null->"Следующая пара  ·  "+later.fmt("d MMM")+" в "+data!!.rows(later,opt.sub).first().start+"  ›"
+   else->"Последняя пара  ·  "+target.fmt("d MMM")+"   →"
   }
-  val font=if(small)12f else if(rowSpace/shown>=43)15f else 13f
-  val chars=((w-(if(small)24 else 90))/(font*.56f*resources.configuration.fontScale.coerceIn(.9f,1.18f))).toInt().coerceAtLeast(9)
-  val line=if(title.length>chars)title.take(chars-1)+"…" else title
-  val clockId=intArrayOf(R.id.t0,R.id.t1,R.id.t2)[i]
-  visible(clockId,l!=null&&!small)
-  if(l!=null&&!small){
-   val kind=when(l.kind){"Лабораторная"->"Лаб.";"Практика"->"Пр.";"Лекция"->"Лек.";"Экзамен"->"Экз.";"Консультация"->"Конс.";else->l.kind.take(6)}
-   val clock=SpannableString(l.start+"\n"+kind)
-   clock.setSpan(StyleSpan(Typeface.BOLD),0,5,33)
-   if(kind.isNotEmpty())clock.setSpan(RelativeSizeSpan(.78f),6,clock.length,33)
-   text(clockId,clock,p.ac);size(clockId,font);open(clockId)
-  }
-  size(view,font)
-  v.setInt(view,"setGravity",if(l==null)android.view.Gravity.CENTER else android.view.Gravity.START or android.view.Gravity.CENTER_VERTICAL)
-  val styled=SpannableString(line+"\n"+note)
-  styled.setSpan(StyleSpan(Typeface.BOLD),0,line.length,33)
-  if(l!=null&&small)styled.setSpan(ForegroundColorSpan(p.ac),0,5,33)
-  if(note.isNotEmpty()){
-   styled.setSpan(ForegroundColorSpan(p.muted),line.length+1,styled.length,33)
-   styled.setSpan(RelativeSizeSpan(.86f),line.length+1,styled.length,33)
-  }
-  text(view,styled);open(view)
+  paint(R.id.emptyTile,p.ac,opt.alpha.coerceAtLeast(65))
+  text(R.id.emptyDate,date.fmt("EEE, d MMMM").uppercase(ru),ink)
+  visible(R.id.emptyDate,rowSpace>=78&&!small)
+  size(R.id.emptyDate,10f)
+  text(R.id.emptyTitle,title,ink);size(R.id.emptyTitle,if(small||rowSpace<64)14f else if(rowSpace>=90)23f else 18f)
+  text(R.id.emptyInfo,note,ink);size(R.id.emptyInfo,if(small)10f else 12f)
+  visible(R.id.emptyInfo,rowSpace>=49)
+  if(target!=null&&!small)act(R.id.empty,"day",target) else open(R.id.empty)
  }
- text(R.id.status,if(small)date.fmt("EEE, d MMM")+(if(opt.sub>0)"  ·  "+opt.sub+" п/г" else "") else (if(w<304&&opt.sub>0)opt.sub.toString()+" п/г · " else "")+(if(remaining.size>n)"Ещё "+(remaining.size-n)+" · " else "")+state(opt.group),p.muted)
+ val ids=intArrayOf(R.id.r0,R.id.r1,R.id.r2)
+ for((i,view) in ids.withIndex()){
+  val row=intArrayOf(R.id.line0,R.id.line1,R.id.line2)[i]
+  visible(row,i<shown.size)
+  if(i>=shown.size)continue
+  open(row)
+  val l=shown[i]
+  val tone=when(l.sub){
+   2->if(Color.luminance(p.card)<.25)color("80dfce") else color("006863")
+   3->if(Color.luminance(p.card)<.25)color("f2bb86") else color("994010")
+   else->p.ac
+  }
+  val current=date==today&&now>=l.start&&now<l.end
+  val compact=rowHeight<43||w<260
+  val font=if(small)12f else if(compact)13f else 14f
+  val showRoom=w>=253&&l.room.length in 1..6
+  val kind=when(l.kind){"Лабораторная"->"Лаб.";"Практика"->"Пр.";"Лекция"->"Лек.";"Экзамен"->"Экз.";"Консультация"->"Конс.";else->l.kind.take(6)}
+  val tile=intArrayOf(R.id.tile0,R.id.tile1,R.id.tile2)[i]
+  paint(tile,if(current)tone else p.card,if(current)18 else opt.alpha)
+  val rail=intArrayOf(R.id.rail0,R.id.rail1,R.id.rail2)[i]
+  visible(rail,!small);paint(rail,tone)
+  val clockId=intArrayOf(R.id.t0,R.id.t1,R.id.t2)[i]
+  visible(clockId,!small)
+  val clock=SpannableString(l.start+"\n"+kind)
+  clock.setSpan(StyleSpan(Typeface.BOLD),0,5,33)
+  if(kind.isNotEmpty())clock.setSpan(RelativeSizeSpan(.78f),6,clock.length,33)
+  text(clockId,clock,tone);size(clockId,font)
+  text(view,if(small)l.start+"  "+l.short else l.short)
+  size(view,font)
+  val note=intArrayOf(R.id.note0,R.id.note1,R.id.note2)[i]
+  val audience=if(l.sub>0)l.sub.toString()+" п/г" else "Все"
+  val detail=listOfNotNull(if(!showRoom)l.room else null,audience,if(!small)l.teacher else null).filter{it.isNotBlank()}.joinToString("  ·  ")
+  text(note,detail,p.muted);size(note,if(compact)10.5f else 11.5f)
+  visible(intArrayOf(R.id.badge0,R.id.badge1,R.id.badge2)[i],showRoom)
+  paint(intArrayOf(R.id.pill0,R.id.pill1,R.id.pill2)[i],tone,14)
+  val place=intArrayOf(R.id.place0,R.id.place1,R.id.place2)[i]
+  text(place,l.room,tone);size(place,11f)
+ }
+ val status=state(opt.group)
+ text(R.id.status,if(small)date.fmt("EEE, d MMM") else if(status.startsWith("Проверено"))"Обновлено в "+status.takeLast(5) else status,p.muted)
  open(R.id.status)
+ visible(R.id.more,!small||pages>1)
+ if(pages>1){
+  text(R.id.more,if(small)"›" else if(page+1==pages)"В начало   ↺" else "Ещё "+(remaining.size-(page+1)*n)+"   ›",p.ac)
+  act(R.id.more,"more")
+ }else{
+  text(R.id.more,"Все пары  ›",p.ac);open(R.id.more)
+ }
  visible(R.id.grid,calendar);visible(R.id.month,calendar)
  if(calendar){
   text(R.id.monthTitle,date.fmt("LLLL yyyy").replaceFirstChar{it.uppercase()},p.fg)
@@ -191,7 +230,7 @@ class ScheduleWidget:AppWidgetProvider(){
   c.updateCard(it)
  };c.schedule()}
  override fun onAppWidgetOptionsChanged(c:Context,m:AppWidgetManager,id:Int,b:Bundle){c.updateCard(id)}
- override fun onDeleted(c:Context,ids:IntArray){for(id in ids)c.prefs().edit().remove("opt$id").remove("date$id").apply()}
+ override fun onDeleted(c:Context,ids:IntArray){for(id in ids)c.prefs().edit().remove("opt$id").remove("date$id").remove("page$id").remove("pageDate$id").apply()}
  override fun onDisabled(c:Context){
   c.transition(true)
   val jobs=c.getSystemService(JobScheduler::class.java)
@@ -199,18 +238,21 @@ class ScheduleWidget:AppWidgetProvider(){
  }
  override fun onReceive(c:Context,i:Intent){
   when(i.action){
-   c.packageName+".day",c.packageName+".refresh"->{
+   c.packageName+".day",c.packageName+".more",c.packageName+".refresh"->{
     val parts=i.data?.pathSegments?:return
     val id=parts.firstOrNull()?.toIntOrNull()?:return
     if(id !in c.widgets())return
-    if(i.action!!.endsWith(".refresh")){
+    if(i.action!!.endsWith(".more")){
+     c.prefs().edit().putString("pageDate$id",parts[1]).putInt("page$id",c.prefs().getInt("page$id",0)+1).apply()
+     c.updateCard(id)
+    }else if(i.action!!.endsWith(".refresh")){
      val status=RemoteViews(c.packageName,R.layout.widget)
      status.setTextViewText(R.id.status,"Обновление…")
      AppWidgetManager.getInstance(c).partiallyUpdateAppWidget(id,status)
      c.schedule(true)
     }
     else{
-     c.prefs().edit().putString("date$id",LocalDate.now().toString()+"/"+parts[1]).apply()
+     c.prefs().edit().remove("page$id").putString("date$id",LocalDate.now().toString()+"/"+parts[1]).apply()
      c.updateCard(id)
     }
    }
