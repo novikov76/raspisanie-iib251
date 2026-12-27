@@ -1,5 +1,5 @@
-const CACHE = 'rasp-iib251-v11';
-const ASSETS = ['./','./design.css?v=11', './index.html', './notes.html', './notes.js', './base.html', './base.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './data/rasp.html'];
+const CACHE = 'rasp-iib251-v12';
+const ASSETS = ['./','./design.css?v=12','./design.css?v=11', './index.html', './notes.html', './notes.js', './base.html', './base.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './data/rasp.html'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));

@@ -119,3 +119,51 @@ main.anim,.card,.mini{animation-duration:.24s}
 @media(min-width:1160px){
  #viewWeek,.inside{grid-template-columns:repeat(4,minmax(0,1fr))}
 }
+
+/* Subgroup selection and lesson metadata */
+#scheduleControls{min-width:0;margin-bottom:12px}
+#scheduleControls #seg{margin-bottom:10px}
+#groups{display:flex;align-items:center;gap:6px;min-width:0}
+#groups>span{font-size:13px;font-weight:600;color:var(--mut);margin:0 auto 0 3px}
+#groups button{min-height:40px;padding:0 15px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--mut);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+#groups button[aria-pressed=true]{color:var(--acc);border-color:var(--acc);background:var(--card-hi)}
+#groups button:hover{color:var(--acc)}
+#groups button:active{transform:scale(.97)}
+#focus p{white-space:pre-line}
+#yearTools{position:sticky;z-index:6;top:0;background:var(--bg);padding-bottom:10px}
+#yearTools .yearbar{position:static}
+#weeks details{scroll-margin-top:calc(132px + env(safe-area-inset-top))}
+.lesson-head,.lesson-info,.lesson-kind,.lesson-info span{display:flex;align-items:center;flex-wrap:wrap}
+.lesson-head{gap:7px;justify-content:space-between;margin-bottom:10px}
+.cohort{color:var(--mut);font-weight:600;font-size:12px;line-height:1.45}
+.cohort.g1,.cohort.g2{border-radius:8px;padding:3px 8px}
+.cohort.g1{background:#9272ff24;color:var(--acc)}
+.cohort.g2{background:#27b4aa21;color:#70e1d4}
+body.light .cohort.g2{color:#006e63}
+.lesson-info{gap:7px 16px;margin-top:12px;font-size:14px;color:var(--mut);font-weight:500;line-height:1.45}
+.lesson-info span{gap:6px;flex-wrap:nowrap;min-width:0;overflow-wrap:anywhere}
+.lesson-info svg{flex:none;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.lesson-info .place{color:var(--txt);font-weight:650}
+.lesson-kind{margin-top:11px;gap:10px}
+.lesson-kind .chip{display:inline-flex;font-size:11.5px;text-transform:none;letter-spacing:0;padding:4px 9px}
+body.light .lesson-kind .c-lab{color:#007354}
+body.light .lesson-kind .c-pra{color:#9e4309}
+.lesson.mini .subj{font-size:15px;line-height:1.4;letter-spacing:-.15px}
+.lesson.mini .time{color:var(--acc);font-size:14px}
+.lesson.mini .lesson-info{font-size:13px;gap:6px 12px}
+.lesson.mini .lesson-info svg{height:15px;width:15px}
+.lesson.mini .lesson-head{margin-bottom:7px}
+@media(min-width:700px){
+ #yearTools{display:flex;align-items:center;gap:26px;padding-bottom:0}
+ #yearTools .yearbar{flex:1}
+ #yearTools #groups>span{margin-right:8px}
+ #weeks details{scroll-margin-top:calc(86px + env(safe-area-inset-top))}
+}
+@media(min-width:900px){
+ #scheduleControls{grid-column:1;grid-row:2}
+ .wrap:has(#viewWeek:not(.hidden)) #scheduleControls{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
+ .wrap:has(#viewWeek:not(.hidden)) #seg{width:39%;margin:0}
+ .wrap:has(#viewWeek:not(.hidden)) #groups>span{margin-right:10px}
+ .lesson.mini{padding:14px}
+}
+@media(max-width:365px){#groups button{padding:0 11px}.lesson-head .time{font-size:14px}}
