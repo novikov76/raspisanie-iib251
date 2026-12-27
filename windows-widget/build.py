@@ -21,6 +21,8 @@ def resource(t, i, data):
 
 def compile_cs(target, *opts):
     subprocess.run([CSC, '/nologo', '/codepage:65001', '/platform:x86', '/optimize+',
+                    '/r:System.Windows.Forms.dll', '/r:System.Drawing.dll', '/r:System.Web.Extensions.dll',
+                    '/resource:' + str(HERE.parent / 'data/groups.json') + ',groups.json',
                     '/out:' + str(OUT / target), *opts, HERE / 'Update.cs'], check=True)
 
 
@@ -38,6 +40,7 @@ def schedule():
 
 def verify(rows):
     compile_cs('Check.exe', '/define:VERIFY', '/target:exe')
+    subprocess.run([OUT / 'Check.exe', HERE.parent / 'data/groups'], check=True)
     imported = subprocess.check_output(
         [OUT / 'Check.exe', HERE.parent / 'data/rasp.html']).decode('utf-8-sig').splitlines()
     for i, (a, b) in enumerate(zip(rows, imported), 1):

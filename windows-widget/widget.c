@@ -36,9 +36,32 @@ static wchar_t *find(int k){
  wchar_t key[20];swprintf(key,20,L"%04d-%02d-%02d",k/10000,k/100%100,k%100);
  wchar_t *p=wcsstr(data,key);if(!p)return NULL;p+=10;while(*p==13||*p==10)p++;return p;
 }
-static int groupFilter;
-static const wchar_t *filterLabels[]={L"Обе",L"1-я",L"2-я"};
-static const wchar_t *groups[]={L"Вся группа",L"1-я подгруппа",L"2-я подгруппа"};
+static int groupFilter,limit=2;
+static wchar_t active[32]=L"ИИб-251",subPath[1100];
+static void activeGroup(){
+ wchar_t path[1100],name[32]={0};
+ swprintf(path,1100,L"%ls\\active.txt",dir);
+ FILE *f=_wfopen(path,L"rb");
+ if(f){
+  char buf[64]={0};fread(buf,1,63,f);fclose(f);
+  if(MultiByteToWideChar(CP_UTF8,MB_ERR_INVALID_CHARS,buf,-1,name,32)>1){
+   int ok=1;
+   for(wchar_t *c=name;*c;c++)if(!((*c>=L'А'&&*c<=L'я')||*c==L'ё'||*c==L'Ё'||*c==L'-'||(*c>=48&&*c<=57)))ok=0;
+   swprintf(path,1100,L"%ls\\%ls.tsv",dir,name);
+   if(ok&&GetFileAttributes(path)!=INVALID_FILE_ATTRIBUTES)wcscpy(active,name);
+  }
+ }
+ if(!wcscmp(active,L"ИИб-251"))swprintf(cache,1100,L"%ls\\days-v2.tsv",dir);
+ else swprintf(cache,1100,L"%ls\\%ls.tsv",dir,active);
+ swprintf(subPath,1100,L"%ls\\%ls.sub",dir,active);
+}
+static void restoreFilter(int fallback){
+ groupFilter=fallback;
+ FILE *f=_wfopen(subPath,L"r");
+ if(f){int n;if(fscanf(f,"%d",&n)==1&&n>=0&&n<=limit)groupFilter=n;fclose(f);}
+}
+static const wchar_t *filterLabels[]={L"Обе",L"1-я",L"2-я",L"3-я"};
+static const wchar_t *groups[]={L"Вся группа",L"1-я подгруппа",L"2-я подгруппа",L"3-я подгруппа"};
 typedef struct {
  int group;
  wchar_t fields[600];
@@ -47,7 +70,7 @@ typedef struct {
 static Lesson lessons[32];
 static int isEntry(const wchar_t *p){
  return p&&p[0]>=L'1'&&p[0]<=L'7'&&p[1]==L'\t'&&
-        p[2]>=L'0'&&p[2]<=L'2'&&p[3]==L'\t';
+        p[2]>=L'0'&&p[2]<=L'3'&&p[3]==L'\t';
 }
 static int matches(const wchar_t *p){
  return !groupFilter||p[2]==L'0'||p[2]==L'0'+groupFilter;
@@ -108,7 +131,10 @@ static void load(){
  if(n>100&&n<3000000){b=calloc(n+1,1);if(fread(b,1,n,f)!=(size_t)n){free(b);b=NULL;}}fclose(f);}
  const char *src=(const char*)(b?b:seed);
  int n=MultiByteToWideChar(CP_UTF8,0,src,-1,NULL,0);free(data);data=calloc(n+1,sizeof(wchar_t));
- MultiByteToWideChar(CP_UTF8,0,src,-1,data,n);free(b);pick(sel);
+ MultiByteToWideChar(CP_UTF8,0,src,-1,data,n);free(b);
+ limit=wcsstr(data,L"\t3\t")?3:2;
+ if(groupFilter>limit)groupFilter=0;
+ pick(sel);
 }
 static void save(){RECT r;if(!GetWindowRect(win,&r))return;leftPos=r.left;topPos=r.top;FILE *f=_wfopen(prefs,L"w");if(f){fprintf(f,"%ld\n%ld\n%s\n%d\n",r.right-MulDiv(520,dpi,96),r.top,dark?"True":"False",groupFilter);fclose(f);}}
 // Temporary surfaces for one redraw. Only a single line of text is supersampled.
@@ -197,13 +223,14 @@ static void paint(HDC dc){
  int bg=dark?0x191a25:0xffffff,fg=dark?0xfafaff:0x202131,mut=dark?0xa9aac0:0x6a6b80,ac=dark?0xb7a6ff:0x6546d8,soft=dark?0x28283b:0xf1edff;
  int m=sel/100%100;wchar_t s[650];
  box(dc,0,0,522,250,0,bg);box(dc,278,22,1,204,0,dark?0x363648:0xe9e8f1);
- label(dc,L"ИИб-251",20,12,90,24,14,ac,1);
+ label(dc,active,15,12,85,24,wcslen(active)>8?12:14,ac,1);
+ label(dc,L"⌄",96,9,15,24,14,ac,1);
  swprintf(s,650,L"%d %ls",sel%100,gen[m]);
  box(dc,115,10,145,30,26,soft);
- for(int i=0;i<3;i++){
-  int x=117+i*47;
-  if(groupFilter==i)box(dc,x,12,47,26,24,ac);
-  label(dc,filterLabels[i],x,12,47,26,13,groupFilter==i?bg:mut,3);
+ for(int i=0;i<=limit;i++){
+  int step=limit==3?35:47,x=117+i*step;
+  if(groupFilter==i)box(dc,x,12,step,26,24,ac);
+  label(dc,!i&&limit==3?L"Все":filterLabels[i],x,12,step,26,13,groupFilter==i?bg:mut,3);
  }
  if(!count){
   box(dc,19,49,239,147,36,soft);box(dc,117,68,39,39,39,ac);box(dc,130,61,34,34,34,soft);
@@ -289,39 +316,44 @@ static void redraw(void){
  InvalidateRect(win,NULL,FALSE);
 }
 
-static void sync(){
+static void update(int selectGroup){
  if(job)return;checked=time(NULL);
  STARTUPINFOW st={sizeof(st)};PROCESS_INFORMATION pi={0};
- if(CreateProcess(app,NULL,NULL,NULL,FALSE,CREATE_NO_WINDOW,NULL,NULL,&st,&pi)){
+ wchar_t cmd[]=L"Update.exe --pick";
+ if(CreateProcess(app,selectGroup?cmd:NULL,NULL,NULL,FALSE,CREATE_NO_WINDOW,NULL,NULL,&st,&pi)){
   CloseHandle(pi.hThread);job=pi.hProcess;SetTimer(host,2,1000,NULL);
  }else failed=1;if(win)redraw();
 }
-static void openSite(){ShellExecute(win,L"open",SITE,NULL,NULL,SW_SHOWNORMAL);}
+static void openSite(){wchar_t url[200];swprintf(url,200,L"%ls?group=%ls",SITE,active);ShellExecute(win,L"open",url,NULL,NULL,SW_SHOWNORMAL);}
 static void reveal(){hidden=0;attach();if(win)SetWindowPos(win,HWND_TOP,0,0,0,0,SWP_SHOWWINDOW|SWP_NOACTIVATE|SWP_NOMOVE|SWP_NOSIZE);}
 static void toggle(){if(hidden)reveal();else{hidden=1;if(win)ShowWindow(win,SW_HIDE);}}
 static void choose(int group){
- if(group<0||group>2||group==groupFilter)return;
+ if(group<0||group>limit||group==groupFilter)return;
  groupFilter=group;pick(sel);save();
+ FILE *f=_wfopen(subPath,L"w");if(f){fprintf(f,"%d",group);fclose(f);}
 }
 static void menu(){
  HMENU h=CreatePopupMenu();int visible=!hidden;
  AppendMenu(h,0,1,visible?L"Скрыть виджет":L"Показать виджет");
  AppendMenu(h,0,2,L"Сегодня");AppendMenu(h,0,3,L"Открыть расписание");
  AppendMenu(h,MF_SEPARATOR,0,NULL);
- AppendMenu(h,0,10,L"Обе подгруппы");
+ AppendMenu(h,job?MF_GRAYED:0,7,L"Сменить группу…");
+ AppendMenu(h,0,10,limit==3?L"Все подгруппы":L"Обе подгруппы");
  AppendMenu(h,0,11,L"1-я подгруппа");
  AppendMenu(h,0,12,L"2-я подгруппа");
- CheckMenuRadioItem(h,10,12,10+groupFilter,MF_BYCOMMAND);
+ if(limit==3)AppendMenu(h,0,13,L"3-я подгруппа");
+ CheckMenuRadioItem(h,10,10+limit,10+groupFilter,MF_BYCOMMAND);
  AppendMenu(h,MF_SEPARATOR,0,NULL);
  AppendMenu(h,job?MF_GRAYED:0,4,L"Обновить сейчас");AppendMenu(h,dark?MF_CHECKED:0,5,L"Тёмная тема");
  AppendMenu(h,MF_SEPARATOR,0,NULL);AppendMenu(h,0,6,L"Выход");
  POINT p;GetCursorPos(&p);SetForegroundWindow(host);
  int id=TrackPopupMenu(h,TPM_RETURNCMD|TPM_RIGHTBUTTON,p.x,p.y,0,host,NULL);
  DestroyMenu(h);PostMessage(host,WM_NULL,0,0);
- if(id>=10&&id<=12)choose(id-10);
+ if(id==7)update(1);
+ if(id>=10&&id<=13)choose(id-10);
  if(id==1)toggle();
  if(id==2){pick(today);reveal();}
- if(id==3)openSite();if(id==4)sync();
+ if(id==3)openSite();if(id==4)update(0);
  if(id==5&&win){dark=!dark;save();redraw();}
  if(id==6)DestroyWindow(host);
 }
@@ -359,7 +391,7 @@ static LRESULT CALLBACK cardProc(HWND h,UINT msg,WPARAM wp,LPARAM lp){
   if(x>=284){
    if(y<49){if(x>437)pick(date(sel/10000,sel/100%100+(x<472?-1:1),1,NULL));else pick(today);}
    else if(y>=70&&y<232&&x>=290&&x<500)pick(grid[(y-70)/27*7+(x-290)/30]);
-  }else if(y>=7&&y<=43&&x>=115&&x<260)choose(min(2,(x-115)/48));else if(y<47)pick(today);else if(y>=213&&x>198)shift(x<237?-1:1);else openSite();return 0;
+  }else if(y>=7&&y<=43&&x>=115&&x<260)choose(min(limit,(x-115)*(limit+1)/145));else if(x<115&&y<43)update(1);else if(y<47)pick(today);else if(y>=213&&x>198)shift(x<237?-1:1);else openSite();return 0;
  case WM_MOUSEWHEEL:shift(GET_WHEEL_DELTA_WPARAM(wp)>0?-1:1);return 0;
 
  case WM_DESTROY:if(h==win){win=NULL;hover=-1;if(tip&&IsWindow(tip))DestroyWindow(tip);tip=NULL;if(!quitting)SetTimer(host,5,1200,NULL);}return 0;
@@ -407,12 +439,17 @@ static LRESULT CALLBACK control(HWND h,UINT msg,WPARAM wp,LPARAM lp){
  case WM_TIMER:
   if(wp==5)attach();
   if(wp==2&&job&&WaitForSingleObject(job,0)==WAIT_OBJECT_0){
-   DWORD result;GetExitCodeProcess(job,&result);CloseHandle(job);job=NULL;failed=result!=0;KillTimer(h,2);
-   if(!failed)load();if(win)redraw();
+   DWORD result;GetExitCodeProcess(job,&result);CloseHandle(job);job=NULL;failed=result==1||result==3;KillTimer(h,2);
+   if(result==0||result==3){
+    wchar_t prev[32];wcscpy(prev,active);activeGroup();load();
+    if(wcscmp(prev,active)){restoreFilter(0);pick(sel);}
+    swprintf(ni.szTip,128,L"%ls · Расписание",active);Shell_NotifyIcon(NIM_MODIFY,&ni);
+   }
+   if(win)redraw();
   }
   if(wp==3&&(Shell_NotifyIcon(NIM_ADD,&ni)||Shell_NotifyIcon(NIM_MODIFY,&ni)))KillTimer(h,3);
   if(wp==1){attach();int n=now();if(n!=today){int follow=sel==today;today=n;pick(follow?n:sel);}
-   if(time(NULL)-checked>=10800)sync();}
+   if(time(NULL)-checked>=10800)update(0);}
   return 0;
  case WM_DESTROY:quitting=1;if(win)DestroyWindow(win);Shell_NotifyIcon(NIM_DELETE,&ni);DestroyIcon(ni.hIcon);PostQuitMessage(0);return 0;
  }
@@ -452,18 +489,18 @@ int WINAPI WinMain(HINSTANCE inst,HINSTANCE prev,LPSTR args,int show){
  GetEnvironmentVariable(L"LOCALAPPDATA",dir,990);wcscat(dir,L"\\IIB251Widget");CreateDirectory(dir,NULL);
  swprintf(prefs,1100,L"%ls\\settings.txt",dir);swprintf(cache,1100,L"%ls\\days-v2.tsv",dir);
  GetModuleFileName(NULL,app,1080);wcscpy(wcsrchr(app,L'\\')+1,L"Update.exe");
- today=sel=now();load();
+ today=sel=now();activeGroup();load();
  RECT area;SystemParametersInfo(SPI_GETWORKAREA,0,&area,0);
  int x=area.right-px(542),y=area.top+px(22);
  FILE *f=_wfopen(prefs,L"r");if(f){int a,b;char val[16];if(fscanf(f,"%d%d%15s",&a,&b,val)==3){
   a+=MulDiv(520,dpi,96)-px(520);RECT rr={a,b,a+px(520),b+px(248)};if(MonitorFromRect(&rr,MONITOR_DEFAULTTONULL)){x=a;y=b;}dark=val[0]=='T';int choice=0;if(fscanf(f,"%d",&choice)==1&&choice>=0&&choice<=2)groupFilter=choice;}fclose(f);}
 
- leftPos=x;topPos=y;pick(sel);InitCommonControls();
+ leftPos=x;topPos=y;restoreFilter(!wcscmp(active,L"ИИб-251")?groupFilter:0);pick(sel);InitCommonControls();
  WNDCLASS wc={0};wc.lpfnWndProc=cardProc;wc.hInstance=inst;wc.lpszClassName=L"IIB251DesktopCard";wc.hCursor=LoadCursor(NULL,IDC_ARROW);RegisterClass(&wc);
  wc.lpszClassName=L"IIB251ControllerV3";wc.lpfnWndProc=control;RegisterClass(&wc);
  host=CreateWindowEx(WS_EX_TOOLWINDOW,wc.lpszClassName,L"ИИб-251 · Расписание",WS_POPUP,0,0,0,0,NULL,NULL,inst,NULL);
  if(!host)return 1;
- restart=RegisterWindowMessage(L"TaskbarCreated");ni.cbSize=sizeof(ni);ni.hWnd=host;ni.uID=1;ni.uFlags=NIF_ICON|NIF_MESSAGE|NIF_TIP;ni.uCallbackMessage=TRAY;ni.hIcon=icon();wcscpy(ni.szTip,L"ИИб-251 · Расписание");
+ restart=RegisterWindowMessage(L"TaskbarCreated");ni.cbSize=sizeof(ni);ni.hWnd=host;ni.uID=1;ni.uFlags=NIF_ICON|NIF_MESSAGE|NIF_TIP;ni.uCallbackMessage=TRAY;ni.hIcon=icon();swprintf(ni.szTip,128,L"%ls · Расписание",active);
  if(!Shell_NotifyIcon(NIM_ADD,&ni))SetTimer(host,3,3000,NULL);
 
 
