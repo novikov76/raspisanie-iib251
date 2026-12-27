@@ -1,7 +1,7 @@
 {
-  "name": "ИИб-251 · Расписание",
-  "short_name": "ИИб-251",
-  "description": "Расписание группы ИИб-251 (КузГТУ)",
+  "name": "Расписание КузГТУ",
+  "short_name": "Пары",
+  "description": "Расписание групп (КузГТУ)",
   "start_url": ".",
   "scope": ".",
   "display": "standalone",

@@ -1,4 +1,4 @@
-const CACHE = 'rasp-iib251-v12';
+const CACHE = 'rasp-iib251-v13';
 const ASSETS = ['./','./design.css?v=12','./design.css?v=11', './index.html', './notes.html', './notes.js', './base.html', './base.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './data/rasp.html'];
 
 self.addEventListener('install', e => {
@@ -14,12 +14,12 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
   const url = new URL(e.request.url);
-  if(e.request.cache==='reload'||url.origin!==self.location.origin || url.pathname.endsWith('/data/rasp.html')) return;
+  if(e.request.cache==='reload'||url.origin!==self.location.origin || url.pathname.includes('/data/')) return;
   const update=caches.open(CACHE).then(async cache=>{
     const response=await fetch(e.request);
     if(response.ok)await cache.put(e.request,response.clone());
     return response;
   });
   e.waitUntil(update.catch(()=>{}));
-  e.respondWith(caches.match(e.request,{cacheName:CACHE}).then(hit=>hit||update));
+  e.respondWith(caches.match(e.request,{cacheName:CACHE,ignoreSearch:e.request.mode==='navigate'}).then(hit=>hit||update));
 });

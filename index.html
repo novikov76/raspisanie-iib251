@@ -102,12 +102,48 @@
   @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 <link rel="stylesheet" href="./design.css?v=12">
+<style>
+#openDir,#directory button{font:inherit;color:inherit;border:0;background:transparent;cursor:pointer}
+#openDir{display:flex;align-items:center;gap:7px;letter-spacing:inherit;padding:2px 0;max-width:100%}
+#activeName{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#openDir:after{content:'';width:8px;height:8px;border:solid var(--acc);border-width:0 2px 2px 0;transform:rotate(45deg);margin:0 4px 5px 1px;flex:none}
+header>div:nth-child(2){min-width:0}
+body:has(#directory[open]){overflow:hidden}
+#directory{color:var(--txt);background:var(--bg);border:1px solid var(--line);border-radius:28px;width:min(460px,100%);height:min(690px,88dvh);max-width:100%;margin:auto;padding:20px;box-shadow:0 25px 90px #0004}
+#directory[open]{display:flex;flex-direction:column;gap:14px;animation:slideDir .21s ease-out}
+@keyframes slideDir{from{transform:translateY(30px);opacity:.2}}
+#directory::backdrop{background:#07081299}
+.dirTop,.lookup,.dirRow,#courses{display:flex;align-items:center;gap:8px}
+.dirTop{justify-content:space-between;font-size:21px;letter-spacing:-.6px}
+#directory #dirClose{width:36px;height:36px;border-radius:50%;background:var(--card-hi);color:var(--mut);font-size:24px}
+.lookup{background:var(--card);border-radius:16px;border:1px solid var(--line);padding:0 14px;color:var(--mut)}
+.lookup:focus-within{border-color:var(--acc)}
+.lookup svg{width:21px;flex:none}
+.lookup input{background:none;color:var(--txt);font:inherit;font-size:16px;outline:none;border:none;width:100%;min-width:0;height:46px}
+#courses{gap:4px}
+#courses button{flex:1;padding:10px 0;border-radius:12px;background:var(--card);font-weight:600;font-size:14px}
+#courses button:first-child,#courses button:last-child{flex:1.55}
+#courses button[aria-pressed=true]{color:var(--ink);background:var(--acc)}
+#results{overflow:auto;overscroll-behavior:contain;flex:1}
+#results h3,#dirNotice{font-size:13px;font-weight:600;color:var(--mut);padding:6px 4px 10px}
+#dirNotice:empty{display:none}
+.dirRow{border-bottom:1px solid var(--line);padding:0 5px}
+.dirRow:hover,.dirRow:focus-within{background:var(--card);border-radius:12px}
+#results .pick{display:flex;align-items:center;gap:8px;text-align:left;min-height:54px;font-weight:600;flex:1}
+#results small{font-size:12px;font-weight:400;color:var(--mut);margin-left:auto}
+#results .star{font-size:24px;color:var(--mut);width:42px;height:44px}
+#results [aria-current=true],#results .star[aria-pressed=true],#results .star:hover{color:var(--acc)}
+#results .pick[aria-current=true]:before{content:'✓'}
+@media(max-width:600px){#directory{margin:auto 0 0;border-radius:26px 26px 0 0;padding:16px 16px max(16px,env(safe-area-inset-bottom))}}
+@media(prefers-reduced-motion:reduce){#directory[open]{animation:none}}
+#groups{overflow-x:auto}#groups button{white-space:nowrap}
+</style>
 </head>
 <body>
 <div class="wrap">
 <header>
   <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="4"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></div>
-  <div><h1>ИИб-251</h1><div class="sub" id="hdrDate"></div></div>
+  <div><h1><button id="openDir" aria-label="Сменить группу" aria-haspopup="dialog"><span id="activeName">ИИб-251</span></button></h1><div class="sub" id="hdrDate"></div></div>
   <button class="iconbtn" id="btnTheme" title="Светлая / тёмная тема">
     <svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
     <svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
@@ -140,20 +176,40 @@
   <a href="./base.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></svg>База</a>
 </nav>
 
+<dialog id="directory" aria-labelledby="dirTitle">
+ <div class="dirTop"><strong id="dirTitle">Выберите группу</strong><button id="dirClose" aria-label="Закрыть">×</button></div>
+ <label class="lookup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input id="query" type="search" autocomplete="off" placeholder="Найти группу" aria-label="Поиск группы"></label>
+ <div id="courses" aria-label="Курс"></div>
+ <div id="dirNotice" role="status"></div>
+ <div id="results"></div>
+</dialog>
 <script id="data" type="application/json">{"2026-08-31":[],"2026-09-01":[],"2026-09-02":[],"2026-09-03":[{"slot":1,"type":"Лабораторная","subject":"Информационные технологии в профессиональной деятельности","group":1,"teacher":"Алексеева Г.А.","room":"3210"},{"slot":1,"type":"Лабораторная","subject":"Математическая логика и теория алгоритмов","group":2,"teacher":"Назимов А.С.","room":"3302"},{"slot":2,"type":"Лабораторная","subject":"Математическая логика и теория алгоритмов","group":1,"teacher":"Назимов А.С.","room":"3210"},{"slot":2,"type":"Лабораторная","subject":"Информационные технологии в профессиональной деятельности","group":2,"teacher":"Алексеева Г.А.","room":"3302"},{"slot":3,"type":"Лекция","subject":"Физика","group":0,"teacher":"Елкин И.С.","room":"1302"},{"slot":4,"type":"Практика","subject":"Физика","group":0,"teacher":"Янина Т.И.","room":"1320"}],"2026-09-04":[{"slot":2,"type":"Лабораторная","subject":"Информационные технологии и программирование","group":2,"teacher":"Кулак И.В.","room":"3301"},{"slot":3,"type":"Лабораторная","subject":"Теория информационных процессов и систем","group":2,"teacher":"Назимов А.С.","room":"3210"},{"slot":4,"type":"Лекция","subject":"Дополнительные главы математики","group":0,"teacher":"Дягилева А.В.","room":"3 лекционная"},{"slot":5,"type":"Лабораторная","subject":"Информационные технологии и программирование","group":1,"teacher":"Кулак И.В.","room":"3210"}],"2026-09-05":[],"2026-09-06":[],"2026-09-07":[{"slot":1,"type":"Лабораторная","subject":"Информационные технологии в профессиональной деятельности","group":1,"teacher":"Алексеева Г.А.","room":"3108"},{"slot":1,"type":"Лабораторная","subject":"Физика","group":2,"teacher":"Молев Д.А.","room":"1310"},{"slot":2,"type":"Лекция","subject":"Физика","group":0,"teacher":"Елкин И.С.","room":"1302"},{"slot":3,"type":"Практика","subject":"Информационные технологии в профессиональной деятельности","group":0,"teacher":"Алексеева Г.А.","room":"3210"},{"slot":4,"type":"Лабораторная","subject":"Теория информационных процессов и систем","group":1,"teacher":"Назимов А.С.","room":"3210"}],"2026-09-08":[{"slot":1,"type":"Лабораторная","subject":"Информационные технологии и программирование","group":2,"teacher":"Кулак И.В.","room":"3315а"},{"slot":2,"type":"Практика","subject":"Физика","group":0,"teacher":"Янина Т.И.","room":"1320"},{"slot":3,"type":"Лабораторная","subject":"Математическая логика и теория алгоритмов","group":1,"teacher":"Назимов А.С.","room":"3210"},{"slot":3,"type":"Лабораторная","subject":"Информационные технологии в профессиональной деятельности","group":2,"teacher":"Алексеева Г.А.","room":"3302"},{"slot":4,"type":"Лабораторная","subject":"Математическая логика и теория алгоритмов","group":2,"teacher":"Назимов А.С.","room":"3210"}],"2026-09-09":[],"2026-09-10":[{"slot":1,"type":"Лекция","subject":"История информатики","group":0,"teacher":"Чичерин И.В.","room":"4 лекционная"},{"slot":2,"type":"Лекция","subject":"Дополнительные главы математики","group":0,"teacher":"Дягилева А.В.","room":"3 лекционная"},{"slot":3,"type":"Практика","subject":"Дополнительные главы математики","group":0,"teacher":"Дягилева А.В.","room":"3114"},{"slot":4,"type":"Лабораторная","subject":"Информационные технологии и программирование","group":1,"teacher":"Кулак И.В.","room":"3301"}],"2026-09-11":[],"2026-09-12":[],"2026-09-13":[],"2026-09-14":[{"slot":1,"type":"Лекция","subject":"Математическая логика и теория алгоритмов","group":0,"teacher":"Назимов А.С.","room":"4 лекционная"},{"slot":2,"type":"Лекция","subject":"Теория информационных процессов и систем","group":0,"teacher":"Назимов А.С.","room":"4 лекционная"},{"slot":3,"type":"Практика","subject":"Информационные технологии и программирование","group":0,"teacher":"Кулак И.В.","room":"3301"}],"2026-09-15":[{"slot":1,"type":"Лабораторная","subject":"Физика","group":1,"teacher":"Молев Д.А.","room":"1314"},{"slot":2,"type":"Практика","subject":"Дополнительные главы математики","group":0,"teacher":"Дягилева А.В.","room":"3114"},{"slot":3,"type":"Практика","subject":"Дисциплины по физической культуре и спорту - базовые виды спорта","group":0,"teacher":"Тютеньков С.Б.","room":"лыж/б"}],"2026-09-16":[],"2026-09-17":[{"slot":1,"type":"Лабораторная","subject":"Информационные технологии в профессиональной деятельности","group":1,"teacher":"Алексеева Г.А.","room":"3210"},{"slot":1,"type":"Лабораторная","subject":"Математическая логика и теория алгоритмов","group":2,"teacher":"Назимов А.С.","room":"3302"},{"slot":2,"type":"Лабораторная","subject":"Математическая логика и теория алгоритмов","group":1,"teacher":"Назимов А.С.","room":"3210"},{"slot":2,"type":"Лабораторная","subject":"Информационные технологии в профессиональной деятельности","group":2,"teacher":"Алексеева Г.А.","room":"3302"},{"slot":3,"type":"Лекция","subject":"Физика","group":0,"teacher":"Елкин И.С.","room":"1302"},{"slot":4,"type":"Практика","subject":"Физика","group":0,"teacher":"Янина Т.И.","room":"1320"}],"2026-09-18":[{"slot":2,"type":"Лабораторная","subject":"Информационные технологии и программирование","group":2,"teacher":"Кулак И.В.","room":"3301"},{"slot":3,"type":"Лабораторная","subject":"Теория информационных процессов и систем","group":2,"teacher":"Назимов А.С.","room":"3210"},{"slot":4,"type":"Лекция","subject":"Дополнительные главы математики","group":0,"teacher":"Дягилева А.В.","room":"3 лекционная"},{"slot":5,"type":"Лабораторная","subject":"Информационные технологии и программирование","group":1,"teacher":"Кулак И.В.","room":"3210"}],"2026-09-19":[],"2026-09-20":[],"2026-09-21":[{"slot":1,"type":"Лабораторная","subject":"Информационные технологии в профессиональной деятельности","group":1,"teacher":"Алексеева Г.А.","room":"3108"},{"slot":1,"type":"Лабораторная","subject":"Физика","group":2,"teacher":"Молев Д.А.","room":"1310"},{"slot":2,"type":"Лекция","subject":"Физика","group":0,"teacher":"Елкин И.С.","room":"1302"},{"slot":3,"type":"Практика","subject":"Информационные технологии в профессиональной деятельности","group":0,"teacher":"Алексеева Г.А.","room":"3210"},{"slot":4,"type":"Лабораторная","subject":"Теория информационных процессов и систем","group":1,"teacher":"Назимов А.С.","room":"3210"}],"2026-09-22":[{"slot":1,"type":"Лабораторная","subject":"Информационные технологии и программирование","group":2,"teacher":"Кулак И.В.","room":"3315а"},{"slot":2,"type":"Практика","subject":"Физика","group":0,"teacher":"Янина Т.И.","room":"1320"},{"slot":3,"type":"Лабораторная","subject":"Математическая логика и теория алгоритмов","group":1,"teacher":"Назимов А.С.","room":"3210"},{"slot":3,"type":"Лабораторная","subject":"Информационные технологии в профессиональной деятельности","group":2,"teacher":"Алексеева Г.А.","room":"3302"},{"slot":4,"type":"Лабораторная","subject":"Математическая логика и теория алгоритмов","group":2,"teacher":"Назимов А.С.","room":"3210"}],"2026-09-23":[],"2026-09-24":[{"slot":1,"type":"Лекция","subject":"История информатики","group":0,"teacher":"Чичерин И.В.","room":"4 лекционная"},{"slot":2,"type":"Лекция","subject":"Дополнительные главы математики","group":0,"teacher":"Дягилева А.В.","room":"2 лекционная"},{"slot":3,"type":"Практика","subject":"Дополнительные главы математики","group":0,"teacher":"Дягилева А.В.","room":"3114"},{"slot":4,"type":"Лабораторная","subject":"Информационные технологии и программирование","group":1,"teacher":"Кулак И.В.","room":"3301"}],"2026-09-25":[],"2026-09-26":[],"2026-09-27":[],"2026-09-28":[{"slot":1,"type":"Лекция","subject":"Математическая логика и теория алгоритмов","group":0,"teacher":"Назимов А.С.","room":"4 лекционная"},{"slot":2,"type":"Лекция","subject":"Теория информационных процессов и систем","group":0,"teacher":"Назимов А.С.","room":"4 лекционная"},{"slot":3,"type":"Практика","subject":"Информационные технологии и программирование","group":0,"teacher":"Кулак И.В.","room":"3301"}],"2026-09-29":[{"slot":1,"type":"Лабораторная","subject":"Физика","group":1,"teacher":"Молев Д.А.","room":"1314"},{"slot":2,"type":"Практика","subject":"Дополнительные главы математики","group":0,"teacher":"Дягилева А.В.","room":"3114"},{"slot":3,"type":"Практика","subject":"Дисциплины по физической культуре и спорту - базовые виды спорта","group":0,"teacher":"Тютеньков С.Б.","room":"лыж/б"}],"2026-09-30":[],"2026-10-01":[{"slot":1,"type":"Лабораторная","subject":"Информационные технологии в профессиональной деятельности","group":1,"teacher":"Алексеева Г.А.","room":"3210"},{"slot":1,"type":"Лабораторная","subject":"Математическая логика и теория алгоритмов","group":2,"teacher":"Назимов А.С.","room":"3302"},{"slot":2,"type":"Лабораторная","subject":"Математическая логика и теория алгоритмов","group":1,"teacher":"Назимов А.С.","room":"3210"},{"slot":2,"type":"Лабораторная","subject":"Информационные технологии в профессиональной деятельности","group":2,"teacher":"Алексеева Г.А.","room":"3302"},{"slot":3,"type":"Лекция","subject":"Физика","group":0,"teacher":"Елкин И.С.","room":"1302"},{"slot":4,"type":"Практика","subject":"Физика","group":0,"teacher":"Янина Т.И.","room":"1320"}],"2026-10-02":[{"slot":2,"type":"Лабораторная","subject":"Информационные технологии и программирование","group":2,"teacher":"Кулак И.В.","room":"3301"},{"slot":3,"type":"Лабораторная","subject":"Теория информационных процессов и систем","group":2,"teacher":"Назимов А.С.","room":"3210"},{"slot":4,"type":"Лекция","subject":"Дополнительные главы математики","group":0,"teacher":"Дягилева А.В.","room":"3 лекционная"},{"slot":5,"type":"Лабораторная","subject":"Информационные технологии и программирование","group":1,"teacher":"Кулак И.В.","room":"3210"}],"2026-10-03":[],"2026-10-04":[],"2026-10-05":[{"slot":1,"type":"Лабораторная","subject":"Информационные технологии в профессиональной деятельности","group":1,"teacher":"Алексеева Г.А.","room":"3108"},{"slot":1,"type":"Лабораторная","subject":"Физика","group":2,"teacher":"Молев Д.А.","room":"1310"},{"slot":2,"type":"Лекция","subject":"Физика","group":0,"teacher":"Елкин И.С.","room":"1302"},{"slot":3,"type":"Практика","subject":"Информационные технологии в профессиональной деятельности","group":0,"teacher":"Алексеева Г.А.","room":"3210"},{"slot":4,"type":"Лабораторная","subject":"Теория информационных процессов и систем","group":1,"teacher":"Назимов А.С.","room":"3210"}],"2026-10-06":[{"slot":1,"type":"Лабораторная","subject":"Информационные технологии и программирование","group":2,"teacher":"Кулак И.В.","room":"3315а"},{"slot":2,"type":"Практика","subject":"Физика","group":0,"teacher":"Янина Т.И.","room":"1320"},{"slot":3,"type":"Лабораторная","subject":"Математическая логика и теория алгоритмов","group":1,"teacher":"Назимов А.С.","room":"3210"},{"slot":3,"type":"Лабораторная","subject":"Информационные технологии в профессиональной деятельности","group":2,"teacher":"Алексеева Г.А.","room":"3302"},{"slot":4,"type":"Лабораторная","subject":"Математическая логика и теория алгоритмов","group":2,"teacher":"Назимов А.С.","room":"3210"}],"2026-10-07":[],"2026-10-08":[{"slot":1,"type":"Лекция","subject":"История информатики","group":0,"teacher":"Чичерин И.В.","room":"4 лекционная"},{"slot":2,"type":"Лекция","subject":"Дополнительные главы математики","group":0,"teacher":"Дягилева А.В.","room":"3 лекционная"},{"slot":3,"type":"Практика","subject":"Дополнительные главы математики","group":0,"teacher":"Дягилева А.В.","room":"3114"},{"slot":4,"type":"Лабораторная","subject":"Информационные технологии и программирование","group":1,"teacher":"Кулак И.В.","room":"3301"}],"2026-10-09":[],"2026-10-10":[],"2026-10-11":[],"2026-10-12":[{"slot":1,"type":"Лекция","subject":"Математическая логика и теория алгоритмов","group":0,"teacher":"Назимов А.С.","room":"4 лекционная"},{"slot":2,"type":"Лекция","subject":"Теория информационных процессов и систем","group":0,"teacher":"Назимов А.С.","room":"4 лекционная"},{"slot":3,"type":"Практика","subject":"Информационные технологии и программирование","group":0,"teacher":"Кулак И.В.","room":"3301"}],"2026-10-13":[{"slot":1,"type":"Лабораторная","subject":"Физика","group":1,"teacher":"Молев Д.А.","room":"1314"},{"slot":2,"type":"Практика","subject":"Дополнительные главы математики","group":0,"teacher":"Дягилева А.В.","room":"3114"},{"slot":3,"type":"Практика","subject":"Дисциплины по физической культуре и спорту - базовые виды спорта","group":0,"teacher":"Тютеньков С.Б.","room":"лыж/б"}],"2026-10-14":[],"2026-10-15":[{"slot":1,"type":"Лабораторная","subject":"Информационные технологии в профессиональной деятельности","group":1,"teacher":"Алексеева Г.А.","room":"3210"},{"slot":1,"type":"Лабораторная","subject":"Математическая логика и теория алгоритмов","group":2,"teacher":"Назимов А.С.","room":"3302"},{"slot":2,"type":"Лабораторная","subject":"Математическая логика и теория алгоритмов","group":1,"teacher":"Назимов А.С.","room":"3210"},{"slot":2,"type":"Лабораторная","subject":"Информационные технологии в профессиональной деятельности","group":2,"teacher":"Алексеева Г.А.","room":"3302"},{"slot":3,"type":"Лекция","subject":"Физика","group":0,"teacher":"Елкин И.С.","room":"1302"},{"slot":4,"type":"Практика","subject":"Физика","group":0,"teacher":"Янина Т.И.","room":"1320"}],"2026-10-16":[{"slot":2,"type":"Лабораторная","subject":"Информационные технологии и программирование","group":2,"teacher":"Кулак И.В.","room":"3301"},{"slot":3,"type":"Лабораторная","subject":"Теория информационных процессов и систем","group":2,"teacher":"Назимов А.С.","room":"3210"},{"slot":4,"type":"Лекция","subject":"Дополнительные главы математики","group":0,"teacher":"Дягилева А.В.","room":"3 лекционная"},{"slot":5,"type":"Лабораторная","subject":"Информационные технологии и программирование","group":1,"teacher":"Кулак И.В.","room":"3210"}],"2026-10-17":[],"2026-10-18":[],"2026-10-19":[{"slot":1,"type":"Лабораторная","subject":"Информационные технологии в профессиональной деятельности","group":1,"teacher":"Алексеева Г.А.","room":"3108"},{"slot":1,"type":"Лабораторная","subject":"Физика","group":2,"teacher":"Молев Д.А.","room":"1310"},{"slot":2,"type":"Лекция","subject":"Физика","group":0,"teacher":"Елкин И.С.","room":"1302"},{"slot":3,"type":"Практика","subject":"Информационные технологии в профессиональной деятельности","group":0,"teacher":"Алексеева Г.А.","room":"3210"},{"slot":4,"type":"Лабораторная","subject":"Теория информационных процессов и систем","group":1,"teacher":"Назимов А.С.","room":"3210"}],"2026-10-20":[{"slot":1,"type":"Лабораторная","subject":"Информационные технологии и программирование","group":2,"teacher":"Кулак И.В.","room":"3315а"},{"slot":2,"type":"Практика","subject":"Физика","group":0,"teacher":"Янина Т.И.","room":"1320"},{"slot":3,"type":"Лабораторная","subject":"Математическая логика и теория алгоритмов","group":1,"teacher":"Назимов А.С.","room":"3210"},{"slot":3,"type":"Лабораторная","subject":"Информационные технологии в профессиональной деятельности","group":2,"teacher":"Алексеева Г.А.","room":"3302"},{"slot":4,"type":"Лабораторная","subject":"Математическая логика и теория алгоритмов","group":2,"teacher":"Назимов А.С.","room":"3210"}],"2026-10-21":[],"2026-10-22":[{"slot":1,"type":"Лекция","subject":"История информатики","group":0,"teacher":"Чичерин И.В.","room":"4 лекционная"},{"slot":2,"type":"Лекция","subject":"Дополнительные главы математики","group":0,"teacher":"Дягилева А.В.","room":"3 лекционная"},{"slot":3,"type":"Практика","subject":"Дополнительные главы математики","group":0,"teacher":"Дягилева А.В.","room":"3114"},{"slot":4,"type":"Лабораторная","subject":"Информационные технологии и программирование","group":1,"teacher":"Кулак И.В.","room":"3301"}],"2026-10-23":[],"2026-10-24":[],"2026-10-25":[],"2026-10-26":[{"slot":1,"type":"Лекция","subject":"Математическая логика и теория алгоритмов","group":0,"teacher":"Назимов А.С.","room":"4 лекционная"},{"slot":2,"type":"Лекция","subject":"Теория информационных процессов и систем","group":0,"teacher":"Назимов А.С.","room":"4 лекционная"},{"slot":3,"type":"Практика","subject":"Информационные технологии и программирование","group":0,"teacher":"Кулак И.В.","room":"3301"}],"2026-10-27":[{"slot":1,"type":"Лабораторная","subject":"Физика","group":1,"teacher":"Молев Д.А.","room":"1314"},{"slot":2,"type":"Практика","subject":"Дополнительные главы математики","group":0,"teacher":"Дягилева А.В.","room":"3114"},{"slot":3,"type":"Практика","subject":"Дисциплины по физической культуре и спорту - базовые виды спорта","group":0,"teacher":"Тютеньков С.Б.","room":"лыж/б"}],"2026-10-28":[],"2026-10-29":[{"slot":1,"type":"Лабораторная","subject":"Информационные технологии в профессиональной деятельности","group":1,"teacher":"Алексеева Г.А.","room":"3210"},{"slot":1,"type":"Лабораторная","subject":"Математическая логика и теория алгоритмов","group":2,"teacher":"Назимов А.С.","room":"3302"},{"slot":2,"type":"Лабораторная","subject":"Математическая логика и теория алгоритмов","group":1,"teacher":"Назимов А.С.","room":"3210"},{"slot":2,"type":"Лабораторная","subject":"Информационные технологии в профессиональной деятельности","group":2,"teacher":"Алексеева Г.А.","room":"3302"},{"slot":3,"type":"Лекция","subject":"Физика","group":0,"teacher":"Елкин И.С.","room":"1302"},{"slot":4,"type":"Практика","subject":"Физика","group":0,"teacher":"Янина Т.И.","room":"1320"}],"2026-10-30":[{"slot":2,"type":"Лабораторная","subject":"Информационные технологии и программирование","group":2,"teacher":"Кулак И.В.","room":"3301"},{"slot":3,"type":"Лабораторная","subject":"Теория информационных процессов и систем","group":2,"teacher":"Назимов А.С.","room":"3210"},{"slot":4,"type":"Лекция","subject":"Дополнительные главы математики","group":0,"teacher":"Дягилева А.В.","room":"3 лекционная"},{"slot":5,"type":"Лабораторная","subject":"Информационные технологии и программирование","group":1,"teacher":"Кулак И.В.","room":"3210"}],"2026-10-31":[],"2026-11-01":[],"2026-11-02":[{"slot":1,"type":"Лабораторная","subject":"Информационные технологии в профессиональной деятельности","group":1,"teacher":"Алексеева Г.А.","room":"3108"},{"slot":1,"type":"Лабораторная","subject":"Физика","group":2,"teacher":"Молев Д.А.","room":"1310"},{"slot":2,"type":"Лекция","subject":"Физика","group":0,"teacher":"Елкин И.С.","room":"1302"}],"2026-11-03":[{"slot":1,"type":"Лабораторная","subject":"Информационные технологии и программирование","group":2,"teacher":"Кулак И.В.","room":"3315а"},{"slot":2,"type":"Практика","subject":"Физика","group":0,"teacher":"Янина Т.И.","room":"1320"},{"slot":3,"type":"Лабораторная","subject":"Математическая логика и теория алгоритмов","group":1,"teacher":"Назимов А.С.","room":"3210"},{"slot":4,"type":"Лабораторная","subject":"Теория информационных процессов и систем","group":1,"teacher":"Назимов А.С.","room":"3210"}],"2026-11-04":[],"2026-11-05":[{"slot":1,"type":"Лекция","subject":"История информатики","group":0,"teacher":"Чичерин И.В.","room":"4 лекционная"},{"slot":2,"type":"Лекция","subject":"Дополнительные главы математики","group":0,"teacher":"Дягилева А.В.","room":"3 лекционная"},{"slot":3,"type":"Практика","subject":"Дополнительные главы математики","group":0,"teacher":"Дягилева А.В.","room":"3114"},{"slot":4,"type":"Лабораторная","subject":"Информационные технологии и программирование","group":1,"teacher":"Кулак И.В.","room":"3301"}],"2026-11-06":[{"slot":1,"type":"Лабораторная","subject":"Информационные технологии в профессиональной деятельности","group":2,"teacher":"Алексеева Г.А.","room":"3301"},{"slot":2,"type":"Практика","subject":"Информационные технологии в профессиональной деятельности","group":0,"teacher":"Алексеева Г.А.","room":"3301"}],"2026-11-07":[],"2026-11-08":[],"2026-11-09":[{"slot":1,"type":"Лекция","subject":"Математическая логика и теория алгоритмов","group":0,"teacher":"Назимов А.С.","room":"4 лекционная"},{"slot":2,"type":"Лекция","subject":"Теория информационных процессов и систем","group":0,"teacher":"Назимов А.С.","room":"4 лекционная"},{"slot":3,"type":"Практика","subject":"Информационные технологии и программирование","group":0,"teacher":"Кулак И.В.","room":"3301"},{"slot":4,"type":"Лабораторная","subject":"Математическая логика и теория алгоритмов","group":2,"teacher":"Назимов А.С.","room":"3302"}],"2026-11-10":[{"slot":1,"type":"Лабораторная","subject":"Физика","group":1,"teacher":"Молев Д.А.","room":"1314"},{"slot":2,"type":"Практика","subject":"Дополнительные главы математики","group":0,"teacher":"Дягилева А.В.","room":"3114"},{"slot":3,"type":"Практика","subject":"Дисциплины по физической культуре и спорту - базовые виды спорта","group":0,"teacher":"Тютеньков С.Б.","room":"лыж/б"}],"2026-11-11":[],"2026-11-12":[{"slot":1,"type":"Лабораторная","subject":"Информационные технологии в профессиональной деятельности","group":1,"teacher":"Алексеева Г.А.","room":"3210"},{"slot":1,"type":"Лабораторная","subject":"Математическая логика и теория алгоритмов","group":2,"teacher":"Назимов А.С.","room":"3302"},{"slot":2,"type":"Лабораторная","subject":"Математическая логика и теория алгоритмов","group":1,"teacher":"Назимов А.С.","room":"3210"},{"slot":2,"type":"Лабораторная","subject":"Информационные технологии в профессиональной деятельности","group":2,"teacher":"Алексеева Г.А.","room":"3302"},{"slot":3,"type":"Лекция","subject":"Физика","group":0,"teacher":"Елкин И.С.","room":"1302"},{"slot":4,"type":"Практика","subject":"Физика","group":0,"teacher":"Янина Т.И.","room":"1320"}],"2026-11-13":[{"slot":2,"type":"Лабораторная","subject":"Информационные технологии и программирование","group":2,"teacher":"Кулак И.В.","room":"3301"},{"slot":3,"type":"Лабораторная","subject":"Теория информационных процессов и систем","group":2,"teacher":"Назимов А.С.","room":"3210"},{"slot":4,"type":"Лекция","subject":"Дополнительные главы математики","group":0,"teacher":"Дягилева А.В.","room":"3 лекционная"},{"slot":5,"type":"Лабораторная","subject":"Информационные технологии и программирование","group":1,"teacher":"Кулак И.В.","room":"3210"}],"2026-11-14":[],"2026-11-15":[],"2026-11-16":[{"slot":1,"type":"Лабораторная","subject":"Информационные технологии в профессиональной деятельности","group":1,"teacher":"Алексеева Г.А.","room":"3108"},{"slot":1,"type":"Лабораторная","subject":"Физика","group":2,"teacher":"Молев Д.А.","room":"1310"},{"slot":2,"type":"Лекция","subject":"Физика","group":0,"teacher":"Елкин И.С.","room":"1302"}],"2026-11-17":[{"slot":1,"type":"Лабораторная","subject":"Информационные технологии и программирование","group":2,"teacher":"Кулак И.В.","room":"3315а"},{"slot":2,"type":"Практика","subject":"Физика","group":0,"teacher":"Янина Т.И.","room":"1320"},{"slot":3,"type":"Лабораторная","subject":"Математическая логика и теория алгоритмов","group":1,"teacher":"Назимов А.С.","room":"3210"},{"slot":4,"type":"Лабораторная","subject":"Теория информационных процессов и систем","group":1,"teacher":"Назимов А.С.","room":"3210"}],"2026-11-18":[],"2026-11-19":[{"slot":1,"type":"Лекция","subject":"История информатики","group":0,"teacher":"Чичерин И.В.","room":"4 лекционная"},{"slot":2,"type":"Лекция","subject":"Дополнительные главы математики","group":0,"teacher":"Дягилева А.В.","room":"3 лекционная"},{"slot":3,"type":"Практика","subject":"Дополнительные главы математики","group":0,"teacher":"Дягилева А.В.","room":"3114"},{"slot":4,"type":"Лабораторная","subject":"Информационные технологии и программирование","group":1,"teacher":"Кулак И.В.","room":"3301"}],"2026-11-20":[{"slot":1,"type":"Лабораторная","subject":"Информационные технологии в профессиональной деятельности","group":2,"teacher":"Алексеева Г.А.","room":"3301"},{"slot":2,"type":"Практика","subject":"Информационные технологии в профессиональной деятельности","group":0,"teacher":"Алексеева Г.А.","room":"3304"}],"2026-11-21":[],"2026-11-22":[],"2026-11-23":[{"slot":1,"type":"Лекция","subject":"Математическая логика и теория алгоритмов","group":0,"teacher":"Назимов А.С.","room":"4 лекционная"},{"slot":2,"type":"Лекция","subject":"Теория информационных процессов и систем","group":0,"teacher":"Назимов А.С.","room":"4 лекционная"},{"slot":3,"type":"Практика","subject":"Информационные технологии и программирование","group":0,"teacher":"Кулак И.В.","room":"3301"},{"slot":4,"type":"Лабораторная","subject":"Математическая логика и теория алгоритмов","group":2,"teacher":"Назимов А.С.","room":"3301"}],"2026-11-24":[{"slot":1,"type":"Лабораторная","subject":"Физика","group":1,"teacher":"Молев Д.А.","room":"1314"},{"slot":2,"type":"Практика","subject":"Дополнительные главы математики","group":0,"teacher":"Дягилева А.В.","room":"3114"},{"slot":3,"type":"Практика","subject":"Дисциплины по физической культуре и спорту - базовые виды спорта","group":0,"teacher":"Тютеньков С.Б.","room":"лыж/б"}],"2026-11-25":[],"2026-11-26":[{"slot":1,"type":"Лабораторная","subject":"Информационные технологии в профессиональной деятельности","group":1,"teacher":"Алексеева Г.А.","room":"3210"},{"slot":1,"type":"Лабораторная","subject":"Математическая логика и теория алгоритмов","group":2,"teacher":"Назимов А.С.","room":"3302"},{"slot":2,"type":"Лабораторная","subject":"Математическая логика и теория алгоритмов","group":1,"teacher":"Назимов А.С.","room":"3210"},{"slot":2,"type":"Лабораторная","subject":"Информационные технологии в профессиональной деятельности","group":2,"teacher":"Алексеева Г.А.","room":"3302"},{"slot":3,"type":"Лекция","subject":"Физика","group":0,"teacher":"Елкин И.С.","room":"1302"},{"slot":4,"type":"Практика","subject":"Физика","group":0,"teacher":"Янина Т.И.","room":"1320"}],"2026-11-27":[{"slot":2,"type":"Лабораторная","subject":"Информационные технологии и программирование","group":2,"teacher":"Кулак И.В.","room":"3301"},{"slot":3,"type":"Лабораторная","subject":"Теория информационных процессов и систем","group":2,"teacher":"Назимов А.С.","room":"3210"},{"slot":4,"type":"Лекция","subject":"Дополнительные главы математики","group":0,"teacher":"Дягилева А.В.","room":"3 лекционная"},{"slot":5,"type":"Лабораторная","subject":"Информационные технологии и программирование","group":1,"teacher":"Кулак И.В.","room":"3210"}],"2026-11-28":[],"2026-11-29":[],"2026-11-30":[{"slot":1,"type":"Лабораторная","subject":"Информационные технологии в профессиональной деятельности","group":1,"teacher":"Алексеева Г.А.","room":"3108"},{"slot":1,"type":"Лабораторная","subject":"Физика","group":2,"teacher":"Молев Д.А.","room":"1310"},{"slot":2,"type":"Лекция","subject":"Физика","group":0,"teacher":"Елкин И.С.","room":"1302"}],"2026-12-01":[{"slot":1,"type":"Лабораторная","subject":"Информационные технологии и программирование","group":2,"teacher":"Кулак И.В.","room":"3315а"},{"slot":2,"type":"Практика","subject":"Физика","group":0,"teacher":"Янина Т.И.","room":"1320"},{"slot":3,"type":"Лабораторная","subject":"Математическая логика и теория алгоритмов","group":1,"teacher":"Назимов А.С.","room":"3210"},{"slot":4,"type":"Лабораторная","subject":"Теория информационных процессов и систем","group":1,"teacher":"Назимов А.С.","room":"3210"}],"2026-12-02":[],"2026-12-03":[{"slot":1,"type":"Лекция","subject":"История информатики","group":0,"teacher":"Чичерин И.В.","room":"4 лекционная"},{"slot":2,"type":"Лекция","subject":"Дополнительные главы математики","group":0,"teacher":"Дягилева А.В.","room":"3 лекционная"},{"slot":3,"type":"Практика","subject":"Дополнительные главы математики","group":0,"teacher":"Дягилева А.В.","room":"3114"},{"slot":4,"type":"Лабораторная","subject":"Информационные технологии и программирование","group":1,"teacher":"Кулак И.В.","room":"3301"}],"2026-12-04":[{"slot":1,"type":"Лабораторная","subject":"Информационные технологии в профессиональной деятельности","group":2,"teacher":"Алексеева Г.А.","room":"3301"},{"slot":2,"type":"Практика","subject":"Информационные технологии в профессиональной деятельности","group":0,"teacher":"Алексеева Г.А.","room":"3304"}],"2026-12-05":[],"2026-12-06":[],"2026-12-07":[{"slot":1,"type":"Лекция","subject":"Математическая логика и теория алгоритмов","group":0,"teacher":"Назимов А.С.","room":"4 лекционная"},{"slot":2,"type":"Лекция","subject":"Теория информационных процессов и систем","group":0,"teacher":"Назимов А.С.","room":"4 лекционная"},{"slot":3,"type":"Практика","subject":"Информационные технологии и программирование","group":0,"teacher":"Кулак И.В.","room":"3301"},{"slot":4,"type":"Лабораторная","subject":"Математическая логика и теория алгоритмов","group":2,"teacher":"Назимов А.С.","room":"3302"}],"2026-12-08":[{"slot":1,"type":"Лабораторная","subject":"Физика","group":1,"teacher":"Молев Д.А.","room":"1314"},{"slot":2,"type":"Практика","subject":"Дополнительные главы математики","group":0,"teacher":"Дягилева А.В.","room":"3114"},{"slot":3,"type":"Практика","subject":"Дисциплины по физической культуре и спорту - базовые виды спорта","group":0,"teacher":"Тютеньков С.Б.","room":"лыж/б"}],"2026-12-09":[],"2026-12-10":[{"slot":1,"type":"Лабораторная","subject":"Информационные технологии в профессиональной деятельности","group":1,"teacher":"Алексеева Г.А.","room":"3210"},{"slot":1,"type":"Лабораторная","subject":"Математическая логика и теория алгоритмов","group":2,"teacher":"Назимов А.С.","room":"3302"},{"slot":2,"type":"Лабораторная","subject":"Математическая логика и теория алгоритмов","group":1,"teacher":"Назимов А.С.","room":"3210"},{"slot":2,"type":"Лабораторная","subject":"Информационные технологии в профессиональной деятельности","group":2,"teacher":"Алексеева Г.А.","room":"3302"},{"slot":3,"type":"Лекция","subject":"Физика","group":0,"teacher":"Елкин И.С.","room":"1302"},{"slot":4,"type":"Практика","subject":"Физика","group":0,"teacher":"Янина Т.И.","room":"1320"}],"2026-12-11":[{"slot":2,"type":"Лабораторная","subject":"Информационные технологии и программирование","group":2,"teacher":"Кулак И.В.","room":"3301"},{"slot":3,"type":"Лабораторная","subject":"Теория информационных процессов и систем","group":2,"teacher":"Назимов А.С.","room":"3210"},{"slot":4,"type":"Лекция","subject":"Дополнительные главы математики","group":0,"teacher":"Дягилева А.В.","room":"3 лекционная"},{"slot":5,"type":"Лабораторная","subject":"Информационные технологии и программирование","group":1,"teacher":"Кулак И.В.","room":"3210"}],"2026-12-12":[],"2026-12-13":[],"2026-12-14":[{"slot":1,"type":"Лабораторная","subject":"Информационные технологии в профессиональной деятельности","group":1,"teacher":"Алексеева Г.А.","room":"3108"},{"slot":1,"type":"Лабораторная","subject":"Физика","group":2,"teacher":"Молев Д.А.","room":"1310"},{"slot":2,"type":"Лекция","subject":"Физика","group":0,"teacher":"Елкин И.С.","room":"1302"}],"2026-12-15":[{"slot":1,"type":"Лабораторная","subject":"Информационные технологии и программирование","group":2,"teacher":"Кулак И.В.","room":"3315а"},{"slot":2,"type":"Практика","subject":"Физика","group":0,"teacher":"Янина Т.И.","room":"1320"},{"slot":3,"type":"Лабораторная","subject":"Теория информационных процессов и систем","group":1,"teacher":"Назимов А.С.","room":"3210"}],"2026-12-16":[],"2026-12-17":[{"slot":1,"type":"Лекция","subject":"История информатики","group":0,"teacher":"Чичерин И.В.","room":"4 лекционная"},{"slot":2,"type":"Лекция","subject":"Дополнительные главы математики","group":0,"teacher":"Дягилева А.В.","room":"3 лекционная"},{"slot":3,"type":"Практика","subject":"Дополнительные главы математики","group":0,"teacher":"Дягилева А.В.","room":"3114"},{"slot":4,"type":"Лабораторная","subject":"Информационные технологии и программирование","group":1,"teacher":"Кулак И.В.","room":"3301"}],"2026-12-18":[],"2026-12-19":[],"2026-12-20":[],"2026-12-21":[{"slot":1,"type":"Лекция","subject":"Математическая логика и теория алгоритмов","group":0,"teacher":"Назимов А.С.","room":"4 лекционная"},{"slot":2,"type":"Лекция","subject":"Теория информационных процессов и систем","group":0,"teacher":"Назимов А.С.","room":"4 лекционная"},{"slot":3,"type":"Практика","subject":"Информационные технологии и программирование","group":0,"teacher":"Кулак И.В.","room":"3301"}],"2026-12-22":[{"slot":1,"type":"Лабораторная","subject":"Физика","group":1,"teacher":"Молев Д.А.","room":"1314"},{"slot":2,"type":"Практика","subject":"Дополнительные главы математики","group":0,"teacher":"Дягилева А.В.","room":"3114"},{"slot":3,"type":"Практика","subject":"Дисциплины по физической культуре и спорту - базовые виды спорта","group":0,"teacher":"Тютеньков С.Б.","room":"лыж/б"}],"2026-12-23":[],"2026-12-24":[{"slot":1,"type":"Лабораторная","subject":"Математическая логика и теория алгоритмов","group":1,"teacher":"Назимов А.С.","room":"3108"},{"slot":1,"type":"Лабораторная","subject":"Информационные технологии в профессиональной деятельности","group":2,"teacher":"Алексеева Г.А.","room":"3301"},{"slot":2,"type":"Практика","subject":"Информационные технологии в профессиональной деятельности","group":0,"teacher":"Алексеева Г.А.","room":"3301"},{"slot":3,"type":"Лабораторная","subject":"Математическая логика и теория алгоритмов","group":2,"teacher":"Назимов А.С.","room":"3210"}],"2026-12-25":[],"2026-12-26":[],"2026-12-27":[],"2026-12-28":[],"2026-12-29":[],"2026-12-30":[],"2026-12-31":[],"2027-01-01":[],"2027-01-02":[],"2027-01-03":[]}</script>
 <script>
 const TIMES=['09:00-10:35','10:50-12:25','13:20-14:55','15:10-16:45','17:00-18:35','18:45-20:20','20:25-22:00'];
 const WD=['Вс','Пн','Вт','Ср','Чт','Пт','Сб'];
 const MON=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
-const KEY='rasp_iib251_v2';
-let DATA=null,UPDATED=null;
-try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.days){DATA=s.days;UPDATED=s.updated}}catch(e){}
-if(!DATA)DATA=JSON.parse(document.getElementById('data').textContent);
+const HOME='ИИб-251', mirror='https://raw.githubusercontent.com/nowicmisha2007-del/raspisanie-iib251/main/data/';
+const validName=n=>typeof n==='string'&&/^[а-яё]+-\d+$/i.test(n);
+function read(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}}
+function write(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}
+const key=n=>'table3:'+n, pref=n=>n===HOME?'iib251_group':'sub:'+n;
+const original=n=>'https://kuzstu.ru/web-content/sitecontent/studentu/raspisanie/'+encodeURIComponent(n)+'.html';
+function unpack(data,name){
+ if(data.name!==name||!data.lessons.length||Object.keys(data.dates).length<7)throw Error('wrong timetable');
+ const rows=data.lessons.map(([slot,group,type,subject,teacher,room])=>({slot,group,type,subject,teacher,room}));
+ return Object.fromEntries(Object.entries(data.dates).map(([k,ids])=>[k,ids.map(i=>{if(!rows[i])throw Error();return rows[i]})]))
+}
+function cached(n){
+ const entry=read(key(n),null);
+ if(entry)try{return {days:unpack(entry.data,n),updated:entry.updated}}catch{}
+ if(n===HOME)return read('rasp_iib251_v2',null)||{days:JSON.parse(document.getElementById('data').textContent),updated:0}
+}
+let active=read('activeGroup',HOME);
+if(!validName(active)||!cached(active))active=HOME;
+let {days:DATA,updated:UPDATED}=cached(active);
+let GROUP_KEY=pref(active),chosen=Number(read(GROUP_KEY,0));
 function pad(n){return String(n).padStart(2,'0')}
 function keyOf(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
-const GROUP_KEY='iib251_group';
-let chosen=0;
-try{const n=Number(localStorage.getItem(GROUP_KEY));if(n===1||n===2)chosen=n}catch{}
 function forDay(key){
  const rows=DATA[key];
  return chosen&&rows?rows.filter(l=>!l.group||l.group===chosen):rows
@@ -276,104 +332,132 @@ function jumpCurrent(){
  el.scrollIntoView({block:'start'})
 }
 byId('jump').onclick=jumpCurrent;
-function setStatus(msg){document.getElementById('status').innerHTML=msg}
-const URL_RASP='https://kuzstu.ru/web-content/sitecontent/studentu/raspisanie/%D0%98%D0%98%D0%B1-251.html';
-const MONR={'января':1,'февраля':2,'марта':3,'апреля':4,'мая':5,'июня':6,'июля':7,'августа':8,'сентября':9,'октября':10,'ноября':11,'декабря':12};
-// Read each slot independently. An instructor line ends the current lesson.
-// Never carry a subgroup, room or instructor into the next entry.
-function cellText(td){
- return td.replace(/<!--[\s\S]*?--!?>/g,'')
-  .replace(/<br\s*\/?>|<\/p\s*>/gi,'\n').replace(/<[^>]+>/g,'')
-  .replace(/&nbsp;|&#160;|&#xa0;|\u00a0/gi,' ').replace(/&amp;/gi,'&')
-  .replace(/[ \t\r]+/g,' ').trim()
+function setStatus(msg){document.getElementById('status').textContent=msg}
+const directory=byId('directory'),query=byId('query'),results=byId('results'),notice=byId('dirNotice');
+let catalog=read('catalog3',[]), favorites=read('stars',[]),recent=read('recent',[active]);
+let course='Все',request=0,pending=false,lastTry=0;
+const norm=s=>s.toLowerCase().replace(/[-\s]/g,'');
+const courses=['Все','1','2','3','4','5','6','СПО'];
+async function getJSON(path){
+ for(const prefix of [mirror,'./data/']){
+  const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),8000);
+  try{
+   const r=await fetch(prefix+path,{cache:'no-store',signal:ctrl.signal});
+   if(r.ok)return await r.json()
+  }catch{}finally{clearTimeout(timer)}
+ }
+ throw Error('network')
 }
-const instructor=/(?:^|\s)([А-ЯЁ][а-яё]+(?:-[А-ЯЁ][а-яё]+)?)\s+([А-ЯЁ])\s*\.?\s*([А-ЯЁ])\.?(?=\s|$)/;
-const subgroup=/(?:^|\s|[-–—])\s*([1-9])\s*(?:п\s*\/\s*г|подгруппа)(?=[\s,.:;–—-]|$)\.?/i;
-const kind=/^([Лл][Аа][Бб](?:ораторная)?|[Пп][Рр]|[Лл])(?:\.\s*|\s+|(?=[А-ЯЁ]))/;
-function parseSlot(raw,slot){
- const result=[];
- let parts=[];
- function finish(){
-  let body=parts.join(' ').replace(/\s+/g,' ').trim();
-  parts=[];
-  if(!body)return;
-  const g=body.match(subgroup);
-  const group=g?Number(g[1]):0;
-  if(g)body=body.replace(subgroup,' ').replace(/\s+/g,' ').trim();
-  const who=body.match(instructor);
-  let subject=who?body.slice(0,who.index).trim():body;
-  const teacher=who?who[1]+' '+who[2]+'.'+who[3]+'.':'';
-  const room=who?body.slice(who.index+who[0].length).trim():'';
-  const token=subject.match(kind);
-  let type='';
-  if(token){
-   const code=token[1].toLowerCase();
-   type=code==='л'?'Лекция':code==='пр'?'Практика':'Лабораторная';
-   subject=subject.slice(token[0].length).trim()
+function remember(name){
+ recent=[name,...recent.filter(n=>n!==name)].slice(0,5);
+ write('recent',recent);write('activeGroup',name)
+}
+function identify(){
+ byId('activeName').textContent=active;
+ document.title=active+' · Расписание';
+ byId('original').href=original(active);
+ GROUP_KEY=pref(active);
+ const groups=[...new Set(Object.values(DATA).flat().map(x=>x.group).filter(Boolean))].sort();
+ chosen=Number(read(GROUP_KEY,0));
+ if(!groups.includes(chosen))chosen=0;
+ picker.classList.toggle('hidden',!groups.length);
+ picker.innerHTML='<span>Подгруппа</span><button value="0">'+(groups.length===2?'Обе':'Все')+'</button>'+groups.map(i=>'<button value="'+i+'">'+i+'-я</button>').join('');
+ reflectGroup()
+}
+function drawList(){
+ const q=norm(query.value), seen=new Set(),map=new Map(catalog.map(g=>[g.name,g]));
+ byId('courses').innerHTML=courses.map(c=>'<button aria-pressed="'+(course===c)+'">'+c+'</button>').join('');
+ function section(title,list){
+  let rows='';
+  for(const name of list){
+   const g=map.get(name);
+   if(!g||seen.has(name)||!validName(name)||!norm(name).includes(q))continue;
+   if(course!=='Все'&&(course==='СПО'?!g.spo:g.spo||String(g.course)!==course))continue;
+   seen.add(name);
+   const star=favorites.includes(name);
+   rows+='<div class="dirRow"><button class="pick" data-name="'+name+'" aria-current="'+(name===active)+'">'+name+'<small>'+(g.spo?'СПО · ':'')+Number(g.course)+' курс</small></button><button class="star" data-star="'+name+'" aria-label="Избранное '+name+'" aria-pressed="'+star+'">'+(star?'★':'☆')+'</button></div>'
   }
-  subject=subject.replace(/[-–—]\s*$/,'').trim();
-  result.push({slot,type,subject:subject||'Занятие',group,teacher,room})
+  return rows?'<h3>'+title+'</h3>'+rows:''
  }
- for(const line of raw.split('\n').map(s=>s.trim()).filter(Boolean)){
-  if(parts.length&&instructor.test(parts.join(' '))&&!/^(?:ауд\.?\s*)?(?:\d+[а-яёa-z]?(?:\s+лекционная)?|лыж\/б)$/i.test(line))finish();
-  parts.push(line)
- }
- finish();
- // A single abbreviation at the start of a cell covers both subgroups.
- const marked=result.filter(l=>l.type);
- if(marked.length===1&&result.length>1&&result.every(l=>l.group)){
-  for(const entry of result)if(!entry.type)entry.type=marked[0].type
- }
- return result
+ results.innerHTML=(!q&&course==='Все'?section('Избранное',favorites)+section('Недавние',recent):'')+section(q?'Результаты поиска':'Группы',Array.from(map.keys()))||'<h3>'+(catalog.length?'Группа не найдена':'Загрузка групп…')+'</h3>'
 }
-function parseHtml(html){const days={};
- const tbls=html.match(/<TABLE[\s\S]*?<\/TABLE>/gi)||[];
- for(const tbl of tbls){const rows=tbl.match(/<TR[\s\S]*?<\/TR>/gi)||[];
-  for(const row of rows){const cells=row.match(/<TD[\s\S]*?<\/TD>/gi)||[];if(cells.length<8)continue;
-   const m=cellText(cells[0]).match(/^([А-ЯЁ][а-яё]{2}),\s*(\d{1,2})\s+([а-яё]+)/);if(!m)continue;
-   const mon=MONR[m[3]];if(!mon)continue;const dow=['Вск','Пнд','Втр','Срд','Чтв','Птн','Сбт'].indexOf(m[1]);
-   const base=schoolYear(new Date())+(mon<8||(mon===8&&+m[2]<25)?1:0);
-   const year=[base,base-1,base+1].find(y=>new Date(y,mon-1,+m[2]).getDay()===dow);
-   if(!year)continue;
-   const key=year+'-'+String(mon).padStart(2,'0')+'-'+m[2].padStart(2,'0');const ls=[];
-   for(let s=1;s<=7;s++){let raw=cells[s]?cellText(cells[s]):'';if(!raw)continue;
-    ls.push(...parseSlot(raw,s))
-   }
-   days[key]=ls}}
- return days}
-let pending=false,lastTry=0;
+async function loadCatalog(){
+ try{
+  const list=await getJSON('groups.json');
+  if(!Array.isArray(list)||!list.every(g=>validName(g.name)))throw Error();
+  catalog=list.sort((a,b)=>a.name.localeCompare(b.name,'ru'));
+  write('catalog3',catalog);
+  if(directory.open)drawList()
+ }catch{if(!catalog.length&&directory.open)results.textContent='Не удалось загрузить список. Проверьте подключение.'}
+}
+byId('openDir').onclick=()=>{
+ course='Все';query.value='';notice.textContent='';drawList();results.scrollTop=0;directory.showModal();
+ if(matchMedia('(pointer:fine)').matches)query.focus();
+ loadCatalog()
+};
+byId('dirClose').onclick=()=>directory.close();
+directory.onclick=e=>{if(e.target===directory&&document.elementFromPoint(e.clientX,e.clientY)===directory){
+ const r=directory.getBoundingClientRect();
+ if(e.clientY<r.top||e.clientX<r.left||e.clientX>r.right||e.clientY>r.bottom)directory.close()
+}};
+query.oninput=()=>{drawList();results.scrollTop=0};
+query.onkeydown=e=>{if(e.key==='Enter')results.querySelector('.pick')?.click()};
+byId('courses').onclick=e=>{if(e.target.tagName==='BUTTON'){course=e.target.textContent;drawList();results.scrollTop=0}};
+results.onclick=e=>{
+ const b=e.target.closest('button');if(!b)return;
+ const n=b.dataset.star;
+ if(n){
+  favorites=favorites.includes(n)?favorites.filter(x=>x!==n):[n,...favorites];
+  write('stars',favorites);drawList()
+ }else changeGroup(b.dataset.name)
+};
+function statusTime(){setStatus(UPDATED?'Проверено '+new Date(UPDATED).toLocaleString('ru-RU'):'Сохранённое расписание')}
+let selecting=false;
+directory.onclose=()=>{if(selecting){request++;pending=selecting=false;statusTime();byId('btnRefresh').classList.remove('spin')}};
+async function changeGroup(name,linked=false){
+ if(!validName(name))return;
+ const token=++request;
+ const local=cached(name);
+ pending=true;
+ if(!local){selecting=directory.open;notice.textContent='Загружаем '+name+'…';setStatus('Загружаем '+name+'…')}
+ try{
+  let next=local;
+  if(!next){
+   const data=await getJSON('groups/'+encodeURIComponent(name)+'.json');
+   if(token!==request)return;
+   next={days:unpack(data,name),updated:Date.now()};
+   write(key(name),{data,updated:next.updated})
+  }
+  if(token!==request)return;
+  active=name;DATA=next.days;UPDATED=next.updated;lastTry=0;
+  identify();remember(active);
+  const u=new URL(location.href);u.searchParams.set('group',name);
+  if(!linked)u.searchParams.delete('week');
+  history.replaceState(null,'',u);
+  selecting=false;directory.close();paint();statusTime();
+  if(mode==='Year')byId('weeks').querySelector('details[open]')?.scrollIntoView({block:'start'});
+ }catch{
+  if(token!==request)return;
+  notice.textContent='Расписание '+name+' недоступно. Попробуйте ещё раз.';
+  setStatus('Не удалось открыть '+name+' · показана '+active)
+ }finally{if(token===request){pending=false;selecting=false;byId('btnRefresh').classList.remove('spin')}}
+ if(active===name&&local)refresh()
+}
 async function refresh(manual=false){
  if(pending||(!manual&&(document.hidden||Date.now()-lastTry<300000||Date.now()-UPDATED<3600000)))return;
  pending=true;lastTry=Date.now();
- const btn=byId('btnRefresh');btn.classList.add('spin');
+ const token=++request,name=active;
+ byId('btnRefresh').classList.add('spin');
  if(manual)setStatus('Проверяем расписание…');
  try{
-  for(const url of [URL_RASP,'https://raw.githubusercontent.com/nowicmisha2007-del/raspisanie-iib251/main/data/rasp.html','./data/rasp.html']){
-   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),6500);
-   try{
-    const r=await fetch(url,{cache:'no-store',signal:controller.signal});
-    if(!r.ok)continue;
-    const bytes=await r.arrayBuffer();
-    let html=new TextDecoder().decode(bytes);
-    if(!html.includes('ИИб-251')){
-     const raw=html.includes('ÈÈá-251')?Uint8Array.from(html,c=>c.charCodeAt(0)):bytes;
-     html=new TextDecoder('windows-1251').decode(raw)
-    }
-    if(!html.includes('ИИб-251'))continue;
-    const days=parseHtml(html),keys=Object.keys(days).sort();
-    if(keys.length<10||!Object.values(days).some(ls=>ls.length))continue;
-    if(url.startsWith('.')&&UPDATED)continue;
-    const merged={...DATA,...days};
-    const changed=JSON.stringify(merged)!==JSON.stringify(DATA);
-    DATA=merged;UPDATED=Date.now();
-    try{localStorage.setItem(KEY,JSON.stringify({days:DATA,updated:UPDATED}))}catch{}
-    if(changed){const top=byId('weeks').querySelector('.current')?.getBoundingClientRect().top;paint();if(mode==='Year'&&top!==undefined&&yearFocus===keyOf(monday(new Date())))window.scrollBy(0,byId('weeks').querySelector('.current').getBoundingClientRect().top-top)}
-    setStatus((url===URL_RASP?'КузГТУ':'Копия КузГТУ')+' · проверено '+new Date().toLocaleString('ru-RU'));
-    return
-   }catch{}finally{clearTimeout(timeout)}
-  }
-  setStatus('Нет обновления · показано сохранённое расписание')
- }finally{pending=false;btn.classList.remove('spin')}
+  const data=await getJSON('groups/'+encodeURIComponent(name)+'.json');
+  if(token!==request)return;
+  const days=unpack(data,name);
+  UPDATED=Date.now();write(key(name),{data,updated:UPDATED});
+  if(JSON.stringify(DATA)!==JSON.stringify(days)){DATA=days;identify();paint()}
+  statusTime()
+ }catch{if(token===request)setStatus('Нет обновления · показано сохранённое расписание')}
+ finally{if(token===request){pending=false;byId('btnRefresh').classList.remove('spin')}}
 }
 const THEME_KEY='rasp_theme';let theme=localStorage.getItem(THEME_KEY)||'dark';
 function applyTheme(){document.body.classList.toggle('light',theme==='light');
@@ -441,7 +525,7 @@ function showTab(next,initial=null){
 }
 for(const id of ['Today','Week','Year'])byId('tab'+id).onclick=()=>showTab(id);
 byId('btnRefresh').onclick=()=>refresh(true);
-byId('original').href=URL_RASP;
+identify();remember(active);
 byId('closeYear').onclick=()=>showTab('Today');
 function resume(){
  if(document.hidden)return;
@@ -466,7 +550,9 @@ if(requestedWeek&&/^\d{4}-\d{2}-\d{2}$/.test(requestedWeek)){
  const day=new Date(requestedWeek+'T12:00:00');
  if(keyOf(day)===requestedWeek&&schoolYear(day)===schoolYear(new Date()))showTab('Year',keyOf(monday(day)))
 }
-setStatus(UPDATED?'Проверено '+new Date(UPDATED).toLocaleString('ru-RU'):'Сохранённое расписание');
+statusTime();
+const targetGroup=new URLSearchParams(location.search).get('group');
+if(targetGroup&&targetGroup!==active)changeGroup(targetGroup,true);
 setTimeout(resume,350);
 </script>
 <script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(function(){})}</script>
