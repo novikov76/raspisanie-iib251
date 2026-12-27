@@ -1,0 +1,52 @@
+body{font-family:var(--face);color:var(--txt);font-size:var(--size);font-weight:var(--weight);accent-color:var(--acc)}
+body.custom{background:var(--bg)}body.custom #focus{background:linear-gradient(115deg,var(--acc),color-mix(in srgb,var(--acc),white 25%));color:var(--ink)}
+::selection{background:var(--selection);color:var(--ink)}
+body .wrap{zoom:var(--zoom)}
+body h1{font-size:var(--heading)}
+body :is(button,input,textarea,select){font-family:inherit}
+body .iconbtn,body .tabbar a:not(.on) svg{color:var(--icons)}
+body .iconbtn svg,body .tabbar a svg{width:var(--icon);height:var(--icon)}
+body .tabbar,body.light .tabbar{background:color-mix(in srgb,var(--navBg) 94%,transparent)}
+body.classic .tabbar{width:100%;border-radius:0;box-shadow:none}
+@media(max-width:899px){body.classic .tabbar{bottom:0;padding-bottom:env(safe-area-inset-bottom)}body .tabbar a{font-size:clamp(9px,2.7vw,11px);min-width:0}}
+@media(min-width:900px){body .tabbar a{font-size:12px;gap:4px}body .tabbar,body.light .tabbar{width:435px}body.classic .tabbar{border-radius:0;box-shadow:none}}
+body :is(.card,.mini,.empty),body #weeks summary,body .agenda .card,.sample{border-radius:var(--radius);background:color-mix(in srgb,var(--card) var(--alpha),transparent);backdrop-filter:blur(var(--frost));box-shadow:0 6px 20px rgb(0 0 0 / var(--shade));padding:var(--pad);border:1px solid var(--line);overflow-wrap:anywhere}
+body.no-border :is(.card,.mini,.sample,.empty,#weeks summary,.tabbar,.seg,.iconbtn){border-color:transparent}
+body .lesson .subj,body .agenda .card .subj,body .sample .subj,body #list .card{font-size:var(--size);line-height:var(--leading);font-weight:min(900,calc(var(--weight) + 150))}
+body .lesson-head .time,body .agenda .time,body .lesson.mini .time,.sample .time{font-size:var(--time);color:var(--acc)}
+body .agenda{gap:var(--gap)}
+body .lesson,body #list .card{margin-bottom:var(--gap)}
+@media(min-width:900px){body .agenda .card{margin-bottom:0}}
+body .lesson.now,.sample.now{border-color:var(--now)}
+body .lesson.next{border-inline-start:3px solid var(--next)}
+body .lesson.past .subj{color:var(--past)}
+body .dayhead.today b,body #rail button[aria-current=date]:not([aria-pressed=true]) strong{color:var(--today)}
+body #rail button:nth-child(n+6):not([aria-pressed=true]) strong,body .weekday:nth-of-type(n+6) .dayhead:not(.today) b{color:var(--weekend)}
+body .lesson-kind .chip,body.light .lesson-kind .chip,body .lesson .cohort,body.light .lesson .cohort{color:var(--tone,var(--mut));background:color-mix(in srgb,currentColor 12%,transparent)}
+.g1{--tone:var(--g1)}.g2{--tone:var(--g2)}.g3{--tone:var(--g3)}
+.c-lec{--tone:var(--lec)}.c-lab{--tone:var(--lab)}.c-pra{--tone:var(--pra)}.c-exam{--tone:var(--exam)}.c-cons{--tone:var(--consult)}
+.no-summary #focus,.no-room .place,.no-teacher .lecturer,.no-types .lesson-kind{display:none!important}
+body .anim,body #directory[open],body .seg .thumb,body .tabbar a,body button,body .card,body .mini,body details[open] .inside,body .panel,body .sample{transition-duration:var(--duration);animation-duration:var(--duration)}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}}
+body:not(.no-enter) .lesson{animation:rise var(--duration) ease-out}
+body.express:not(.no-enter) .lesson{animation-timing-function:cubic-bezier(.15,.95,.32,1.5)}
+body:not(.no-tap) button:active{transform:scale(.97)}
+.no-tap :is(button,a,summary):active{transform:none!important}
+.no-enter :is(.anim,.lesson,.inside),.no-menu :is(dialog,.panel){animation:none!important}
+body.no-fade,body.no-fade :is(.card,.mini,.iconbtn,.seg,.sample){transition:none!important}
+body.still *,body.still,body.still *:before,body.still *:after{animation:none!important;transition:none!important}
+@media(prefers-reduced-motion:reduce){*,*::after,*::before{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+
+@media(max-width:480px){
+ body.big .logo,body.big #groups>span{display:none}
+ body.big #groups button{padding:0 10px}
+ body.big #groups{justify-content:space-evenly}
+ body.big #rail{gap:1px}
+ body.big #rail button{padding-inline:0;min-width:0}
+ body.big #rail strong{font-size:14px}
+ body.big h1{font-size:min(var(--heading),5vw)}
+ body.big .yearbar{flex-wrap:wrap}
+ body.big .lesson-head{flex-wrap:wrap}
+}
+body.classic.light .tabbar{border-radius:0;box-shadow:none}
+body.no-summary .wrap:has(.agenda:empty) #focus{display:block!important}

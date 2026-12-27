@@ -9,7 +9,7 @@ using System.Net;
 using System.Text;
 using System.Text.RegularExpressions;
 
-class Update {
+partial class Update {
  static readonly CultureInfo ru=CultureInfo.GetCultureInfo("ru-RU");
  static string folder=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"IIB251Widget");
  static string cache=null;
@@ -177,6 +177,7 @@ class Update {
  [STAThread]
  static int Main(string[] args){
   Console.OutputEncoding=new UTF8Encoding(false);
+  if(args[0]=="--theme")return Appearance(false,true);
   if(args[0]=="--test-picker"){
    if(Pick(Home)!="ИИб-252")return 2;
    ServicePointManager.SecurityProtocol=SecurityProtocolType.Tls12;
@@ -194,6 +195,7 @@ class Update {
   bool pick=args.Length>0&&args[0]=="--pick";
   try{
    Directory.CreateDirectory(folder);
+   if(args.Length>0&&args[0]=="--appearance")return Appearance(args.Length>1&&args[1]=="light",false);
    ServicePointManager.SecurityProtocol=SecurityProtocolType.Tls12;
    string name=File.Exists(current)?File.ReadAllText(current):Home;
    if(pick)name=Pick(name);

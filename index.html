@@ -138,8 +138,10 @@ body:has(#directory[open]){overflow:hidden}
 @media(prefers-reduced-motion:reduce){#directory[open]{animation:none}}
 #groups{overflow-x:auto}#groups button{white-space:nowrap}
 </style>
+<link rel="stylesheet" href="./look.css">
 </head>
 <body>
+<script src="./palettes.js"></script><script src="./look.js"></script>
 <div class="wrap">
 <header>
   <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="4"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></div>
@@ -174,6 +176,7 @@ body:has(#directory[open]){overflow:hidden}
   <a href="./index.html" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="4"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>Расписание</a>
   <a href="./notes.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>Заметки</a>
   <a href="./base.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></svg>База</a>
+<a href="./settings.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M10 2h4l.6 2.6 2.4 1.3 2.5-.8 2 3.5-2 2v2.8l2 2-2 3.5-2.5-.8-2.4 1.3L14 22h-4l-.6-2.6L7 18.1l-2.5.8-2-3.5 2-2v-2.8l-2-2 2-3.5 2.5.8 2.4-1.3z"/><circle cx="12" cy="12" r="3.3"/></svg>Настройки</a>
 </nav>
 
 <dialog id="directory" aria-labelledby="dirTitle">
@@ -216,18 +219,18 @@ function forDay(key){
 }
 function chip(type){
  if(!type)return '';
- const c={'Лабораторная':'c-lab','Лекция':'c-lec','Практика':'c-pra'}[type]||'c-oth';
+ const c={'Лабораторная':'c-lab','Лекция':'c-lec','Практика':'c-pra','Учебная практика':'c-pra','Экзамен':'c-exam','Консультация':'c-cons'}[type]||'c-oth';
  return '<span class="chip '+c+'">'+esc(type)+'</span>'
 }
 const personIcon='<svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2"/></svg>';
 const pinIcon='<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.7"/></svg>';
 function groupName(l){return l.group?l.group+'-я подгруппа':'Вся группа'}
 function place(room){return /^\d+[а-яёa-z]?$/i.test(room)?'Ауд. '+room:room}
-function lessonCard(l,isNow,compact=false){
+function lessonCard(l,isNow,compact=false,state=""){
  const group='<span class="cohort g'+l.group+'">'+groupName(l)+'</span>';
  const teacher=l.teacher?'<span class="lecturer" title="Преподаватель">'+personIcon+esc(l.teacher)+'</span>':'';
  const room=l.room?'<span class="place" title="Место занятия">'+pinIcon+esc(place(l.room))+'</span>':'';
- return '<article class="lesson '+(compact?'mini':'card')+(isNow?' now':'')+'">'+
+ return '<article class="lesson '+(compact?'mini':'card')+(isNow?' now':'')+' '+state+'">'+
   '<div class="lesson-head"><span class="time">'+TIMES[l.slot-1].replace('-','–')+'</span>'+group+'</div>'+
   '<div class="subj">'+esc(l.subject)+'</div>'+
   '<div class="lesson-info">'+teacher+room+'</div>'+
@@ -251,7 +254,7 @@ function renderToday(){
  const rail=document.getElementById('rail');
  rail.innerHTML=days.map(day=>{
    const id=keyOf(day);
-   return '<button data-day="'+id+'" aria-label="'+fmtShort(id)+'" aria-pressed="'+(id===k)+'" class="'+(forDay(id)?.length?'busy':'')+'">'+WD[day.getDay()]+'<strong>'+day.getDate()+'</strong></button>'
+   return '<button aria-current="'+(id===keyOf(today)?'date':'false')+'" data-day="'+id+'" aria-label="'+fmtShort(id)+'" aria-pressed="'+(id===k)+'" class="'+(forDay(id)?.length?'busy':'')+'">'+WD[day.getDay()]+'<strong>'+day.getDate()+'</strong></button>'
  }).join('');
  const ns=current?nowSlot():0;
  const time=pad(today.getHours())+':'+pad(today.getMinutes());
@@ -269,7 +272,7 @@ function renderToday(){
    const future=Object.keys(DATA).filter(id=>id>k&&forDay(id).length).sort()[0];
    detail=future?'Ближайшая пара '+fmtShort(future)+' в '+TIMES[forDay(future)[0].slot-1].slice(0,5):'Проверьте обновления расписания'
  }else detail=TIMES[ls[0].slot-1].slice(0,5)+' — '+TIMES[ls[ls.length-1].slot-1].slice(-5);
- v.innerHTML='<section id="focus"><small>'+label+'</small><b>'+title+'</b><p>'+esc(detail)+'</p></section><div class="agenda">'+ls.map(l=>lessonCard(l,l.slot===ns)).join('')+'</div>'
+ v.innerHTML='<section id="focus"><small>'+label+'</small><b>'+title+'</b><p>'+esc(detail)+'</p></section><div class="agenda">'+ls.map(l=>lessonCard(l,l.slot===ns,false,current&&l.slot===next?.slot?'next':current&&TIMES[l.slot-1].slice(-5)<time?'past':'')).join('')+'</div>'
 }
 document.getElementById('rail').onclick=e=>{
  const b=e.target.closest('button');if(!b)return;
@@ -459,11 +462,7 @@ async function refresh(manual=false){
  }catch{if(token===request)setStatus('Нет обновления · показано сохранённое расписание')}
  finally{if(token===request){pending=false;byId('btnRefresh').classList.remove('spin')}}
 }
-const THEME_KEY='rasp_theme';let theme=localStorage.getItem(THEME_KEY)||'dark';
-function applyTheme(){document.body.classList.toggle('light',theme==='light');
- document.querySelector('meta[name="theme-color"]').content=theme==='light'?'#f4f4fa':'#101117'}
-document.getElementById('btnTheme').onclick=function(){theme=theme==='dark'?'light':'dark';localStorage.setItem(THEME_KEY,theme);applyTheme()};
-applyTheme();
+
 let mode='Today',lastDate=keyOf(new Date()),lastSlot=nowSlot();
 const picker=byId('groups');
 function reflectGroup(){

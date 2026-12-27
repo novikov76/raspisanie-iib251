@@ -110,9 +110,5 @@ function toast(msg,onUndo){
 }
 
 // ---- Тема (общий ключ с расписанием) ----
-const THEME_KEY='rasp_theme';let theme=localStorage.getItem(THEME_KEY)||'dark';
-function applyTheme(){document.body.classList.toggle('light',theme==='light');
-  document.querySelector('meta[name="theme-color"]').content=theme==='light'?'#f6f7f9':'#0a0c10'}
-$('btnTheme').onclick=function(){theme=theme==='dark'?'light':'dark';localStorage.setItem(THEME_KEY,theme);applyTheme()};
-applyTheme();
+
 render();
