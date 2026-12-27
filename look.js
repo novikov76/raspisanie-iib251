@@ -1,7 +1,7 @@
 (()=>{
 const key='look.v1',root=document.documentElement,P=window.Palettes;
 const fonts=['Системный','Inter','Roboto','Manrope','Montserrat','Open Sans','Nunito','Ubuntu','Onest','JetBrains Mono','IBM Plex Sans'];
-const base={theme:'Original',mode:'dark',contrast:'auto',font:fonts[0],size:16,weight:500,lineHeight:145,heading:23,time:17,zoom:100,radius:20,opacity:100,blur:0,shadow:6,gap:14,icon:21,density:'Стандартная',style:'Обычный',nav:'Плавающая',border:true,teacher:true,room:true,summary:true,types:true,motion:'Стандартные',speed:100,enter:true,tap:true,fade:true,menu:true,haptic:false,
+const base={theme:'Сирень',mode:'dark',contrast:'auto',font:fonts[0],size:16,weight:500,lineHeight:145,heading:23,time:17,zoom:100,radius:20,opacity:100,blur:0,shadow:6,gap:14,icon:21,density:'Стандартная',style:'Обычный',nav:'Плавающая',border:true,teacher:true,room:true,summary:true,types:true,motion:'Стандартные',speed:100,enter:true,tap:true,fade:true,menu:true,haptic:false,
 wSize:100,wOpacity:100,wRadius:24,wFont:100,wRows:3,wCalendar:true,wTeacher:true,wRoom:true,wLock:false};
 const light=matchMedia('(prefers-color-scheme: light)'),contrast=matchMedia('(prefers-contrast: more)');
 const colorKeys='acc bg card card-hi txt mut icons line navBg selection lec pra lab exam consult g1 g2 g3 now next past today weekend calendar dots'.split(' ');
@@ -9,6 +9,7 @@ const choices={font:fonts,theme:Object.keys(P),mode:['auto','light','dark'],cont
 const ranges={size:[12,22],weight:[300,800,50],lineHeight:[110,200,5],heading:[16,32],time:[12,24],zoom:[80,130,5],radius:[0,32],opacity:[0,100],blur:[0,30],shadow:[0,100],gap:[0,32],icon:[16,28],speed:[50,200,10],wSize:[75,150,5],wOpacity:[30,100],wRadius:[0,32],wFont:[85,115,5],wRows:[1,3]};
 function read(){try{return JSON.parse(localStorage.getItem(key))||{mode:localStorage.rasp_theme||'dark'}}catch{return {}}}
 function clean(o){
+ o={...o,theme:ThemeNames[o.theme]||o.theme};
  const v={...base};
  for(const k in base){
   if(choices[k]?.includes(o[k])||typeof base[k]==='boolean'&&typeof o[k]==='boolean')v[k]=o[k];
@@ -44,7 +45,7 @@ function apply(){
  for(const k in vars)style.setProperty('--'+k,vars[k]);
  for(const k of ['teacher','room','summary','types','enter','tap','fade','menu','border'])b.classList.toggle('no-'+k,!cfg[k]);
  b.classList.toggle('big',cfg.heading>24||cfg.zoom>105);b.classList.toggle('classic',cfg.nav==='Классическая');b.classList.toggle('still',cfg.motion==='Отключены');b.classList.toggle('express',cfg.motion==='Выразительные');
- b.classList.toggle('custom',cfg.theme!=='Original'||!!cfg.acc||!!cfg.bg);
+ b.classList.toggle('custom',cfg.theme!=='Сирень'||!!cfg.acc||!!cfg.bg);
  if(cfg.font!==fonts[0]&&fontLink?.dataset.face!==cfg.font){
  fontLink?.remove();fontLink=document.createElement('link');fontLink.rel='stylesheet';fontLink.dataset.face=cfg.font; fontLink.href='https://fonts.googleapis.com/css2?family='+encodeURIComponent(cfg.font)+'&display=swap';document.head.append(fontLink)
  }

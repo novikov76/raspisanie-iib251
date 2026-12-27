@@ -3,6 +3,11 @@ const $=id=>document.getElementById(id),L=Look,C=()=>L.cfg,esc=s=>String(s).repl
 const get=(k,d)=>{try{return JSON.parse(localStorage.getItem('look.'+k))??d}catch{return d}},save=(k,v)=>localStorage.setItem('look.'+k,JSON.stringify(v));
 let user=get('themes',[]),fav=get('fav',[]),recent=get('recent',[]),timer,selected=get('last','');
 function toast(s){clearTimeout(timer);$('toast').textContent=s;timer=setTimeout(()=>$('toast').textContent='',2500)}
+function renamed(n){
+ return typeof n==='string'?n.replace(/^(Windows · )?([^·]+?)(?= · (?:моя|копия)|$)/,(m,p,k)=>ThemeNames[k]?(p||'')+ThemeNames[k]:m):n
+}
+for(const t of user){t.config=L.clean(t.config);t.name=renamed(t.name)}
+fav=fav.map(renamed);selected=renamed(selected);
 const labels={mode:'Цветовой режим',contrast:'Высокая контрастность',theme:'Тема',acc:'Акцентный цвет',bg:'Фон',txt:'Цвет переднего плана',font:'Шрифт',card:'Карточки','card-hi':'Вторичный фон',mut:'Второстепенный текст',icons:'Значки',line:'Границы',navBg:'Навигация',selection:'Выделение текста',lec:'Лекции',pra:'Практики',lab:'Лабораторные',exam:'Экзамены',consult:'Консультации',g1:'1-я подгруппа',g2:'2-я подгруппа',g3:'3-я подгруппа',now:'Текущая пара',next:'Следующая пара',past:'Завершённые пары',today:'Сегодня',weekend:'Выходные',size:'Текст',weight:'Насыщенность',lineHeight:'Высота строки',heading:'Заголовки',time:'Время пары',zoom:'Масштаб',radius:'Скругление',opacity:'Непрозрачность карточек',blur:'Размытие',shadow:'Тени',gap:'Интервал между парами',icon:'Размер значков',density:'Плотность',style:'Карточки',nav:'Навигация',border:'Границы карточек',teacher:'Преподаватели',room:'Аудитории',summary:'Сводка дня',types:'Типы занятий',motion:'Стиль анимаций',speed:'Скорость',enter:'Появление карточек',tap:'Нажатия',fade:'Смена темы',menu:'Открытие меню',haptic:'Вибрация при нажатии',wSize:'Размер виджета',wOpacity:'Непрозрачность',wRadius:'Скругление углов',wFont:'Размер шрифта',wRows:'Количество пар',wCalendar:'Календарь',wTeacher:'Преподаватель',wRoom:'Аудитория',wLock:'Закрепить позицию',calendar:'Даты календаря',dots:'Отметки занятий'};
 const help={mode:'Выберите светлую, тёмную или системную тему',theme:'Готовые палитры и ваши темы',contrast:'Сделать текст и границы заметнее',acc:'Выбранные элементы и кнопки',bg:'Основной фон приложения',txt:'Основной цвет текста',font:'Для меню, карточек и заголовков',haptic:'На поддерживаемых устройствах',wSize:'Для компактного режима отключите календарь',wFont:'В процентах от обычного размера'};
 const units=k=>'zoom speed opacity shadow wSize wOpacity wFont lineHeight'.split(' ').includes(k)?'%':['weight','wRows'].includes(k)?'':' px';
@@ -61,7 +66,7 @@ function themes(){
  const {name,config}=list[b.dataset.index??b.dataset.star];
  if(b.dataset.star!==undefined){fav=fav.includes(name)?fav.filter(n=>n!==name):[name,...fav];save('fav',fav);themes();return}
  if(user.some(t=>t.name===name)){select(name);L.set(config)}
- else{select('');const obj={...C(),theme:name,style:name==='macOS'?'Стекло':'Обычный'};for(const k of L.colorKeys)delete obj[k];L.set(obj)}
+ else{select('');const obj={...C(),theme:name,style:name==='Лазурь'?'Стекло':'Обычный'};for(const k of L.colorKeys)delete obj[k];L.set(obj)}
  $('pop').close();draw()
  }
 }
@@ -88,7 +93,7 @@ async function action(a){
 }
 $('file').onchange=async e=>{
  try{const f=e.target.files[0];if(!f||f.size>50000)throw Error();
- const v=JSON.parse(await f.text());if(v.version!==1||!v.config||typeof v.name!=='string'||!v.name.trim()||!L.choices.theme.includes(v.config.theme))throw Error();
+ const v=JSON.parse(await f.text());v.name=renamed(v.name);v.config.theme=ThemeNames[v.config.theme]||v.config.theme;if(v.version!==1||!v.config||typeof v.name!=='string'||!v.name.trim()||!L.choices.theme.includes(v.config.theme))throw Error();
  L.set(v.config);copy(v.name);draw();toast('Тема добавлена')
  }catch{toast('Не удалось прочитать файл темы')}e.target.value=''
 };
@@ -102,7 +107,7 @@ $('controls').onclick=e=>{
  const b=e.target.closest('button');if(!b)return;
  const {mode,reset,color}=b.dataset;
  if(mode){change('mode',mode);draw()}
- if(reset){if(reset==='theme'){select('');const o={...C(),theme:'Original'};for(const k of L.colorKeys)delete o[k];L.set(o)}else change(reset,L.base[reset]);draw()}
+ if(reset){if(reset==='theme'){select('');const o={...C(),theme:'Сирень'};for(const k of L.colorKeys)delete o[k];L.set(o)}else change(reset,L.base[reset]);draw()}
  if(color)picker(color);
  if(b.id==='themeList')themes();
  if(b.dataset.do)action(b.dataset.do)

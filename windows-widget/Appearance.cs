@@ -19,6 +19,7 @@ partial class Update {
  static readonly string[] captions={"Фон","Текст","Подписи","Акцент","Выделение","Календарь","Сегодня","Отметки","1-я подгруппа","2-я подгруппа","3-я подгруппа"};
  static Dictionary<string,string> palettes;
  static Map cfg,colors;
+ static Dictionary<string,string> legacy;
  static string GetValue(Map map,string name,string def){
   return map.ContainsKey(name)?Convert.ToString(map[name]):def;
  }
@@ -36,12 +37,14 @@ partial class Update {
   for(int i=0;i<keys.Length;i++)colors[keys[i]]=cfg[keys[i]]="#"+values[i];
  }
  static void Defaults(bool light){
-  cfg=new Map();cfg["mode"]=light?"light":"dark";Palette("Original");
+  cfg=new Map();cfg["mode"]=light?"light":"dark";Palette("Сирень");
  }
  static void ReadTheme(string path){
   if(new FileInfo(path).Length>50000)throw new FormatException();
   var data=json.Deserialize<Map>(File.ReadAllText(path));
   Map c=(Map)data["config"],palette=(Map)data["colors"];
+  string mapped;
+  if(legacy.TryGetValue(GetValue(c,"theme",""),out mapped))c["theme"]=mapped;
   if(GetValue(data,"version","")!="1"||!palettes.ContainsKey(GetValue(c,"theme","")))throw new FormatException();
   foreach(string key in keys){
    string hex=GetValue(palette,key,"");
@@ -66,6 +69,8 @@ partial class Update {
  }
  static int Appearance(bool light,bool check){
   using(var reader=new StreamReader(typeof(Update).Assembly.GetManifestResourceStream("palettes.js"))){
+   string aliases=reader.ReadLine();
+   legacy=json.Deserialize<Dictionary<string,string>>(aliases.Substring(aliases.IndexOf('{')).TrimEnd(';'));
    string js=reader.ReadToEnd();
    palettes=json.Deserialize<Dictionary<string,string>>(js.Substring(js.IndexOf('{')).Trim().TrimEnd(';'));
   }
