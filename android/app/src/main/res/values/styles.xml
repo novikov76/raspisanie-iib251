@@ -1,0 +1,9 @@
+<resources>
+ <string name="description">Ближайшие пары, аудитории и календарь КузГТУ</string>
+ <style name="Theme" parent="android:style/Theme.Material.NoActionBar">
+  <item name="android:fontFamily">sans</item><item name="android:colorAccent">#B9ABFF</item>
+  <item name="android:windowBackground">#101117</item><item name="android:navigationBarColor">#101117</item>
+ </style>
+ <style name="Cell"><item name="android:layout_width">0dp</item><item name="android:layout_height">match_parent</item><item name="android:layout_weight">1</item><item name="android:gravity">center</item><item name="android:textSize">12sp</item><item name="android:fontFamily">sans-serif-medium</item><item name="android:textColor">#B9ABFF</item></style>
+ <style name="Control" parent="Cell"><item name="android:layout_weight">0</item><item name="android:layout_width">29dp</item><item name="android:textSize">21sp</item></style>
+</resources>

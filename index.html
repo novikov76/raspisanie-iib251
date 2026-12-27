@@ -207,6 +207,9 @@ function cached(n){
  if(entry)try{return {days:unpack(entry.data,n),updated:entry.updated}}catch{}
  if(n===HOME)return read('rasp_iib251_v2',null)||{days:JSON.parse(document.getElementById('data').textContent),updated:0}
 }
+const linkParams=new URLSearchParams(location.search);
+let previewGroup=linkParams.get('preview')==='1'&&validName(linkParams.get('group'))?linkParams.get('group'):null;
+let previewSub=Number(linkParams.get('sub')||0);
 let active=read('activeGroup',HOME);
 if(!validName(active)||!cached(active))active=HOME;
 let {days:DATA,updated:UPDATED}=cached(active);
@@ -352,6 +355,7 @@ async function getJSON(path){
  throw Error('network')
 }
 function remember(name){
+ if(previewGroup)return;
  recent=[name,...recent.filter(n=>n!==name)].slice(0,5);
  write('recent',recent);write('activeGroup',name)
 }
@@ -361,7 +365,7 @@ function identify(){
  byId('original').href=original(active);
  GROUP_KEY=pref(active);
  const groups=[...new Set(Object.values(DATA).flat().map(x=>x.group).filter(Boolean))].sort();
- chosen=Number(read(GROUP_KEY,0));
+ chosen=active===previewGroup?previewSub:Number(read(GROUP_KEY,0));
  if(!groups.includes(chosen))chosen=0;
  picker.classList.toggle('hidden',!groups.length);
  picker.innerHTML='<span>Подгруппа</span><button value="0">'+(groups.length===2?'Обе':'Все')+'</button>'+groups.map(i=>'<button value="'+i+'">'+i+'-я</button>').join('');
@@ -432,10 +436,11 @@ async function changeGroup(name,linked=false){
    write(key(name),{data,updated:next.updated})
   }
   if(token!==request)return;
+  if(!linked)previewGroup=null;
   active=name;DATA=next.days;UPDATED=next.updated;lastTry=0;
   identify();remember(active);
   const u=new URL(location.href);u.searchParams.set('group',name);
-  if(!linked)u.searchParams.delete('week');
+  if(!linked)for(const k of ['week','preview','sub'])u.searchParams.delete(k);
   history.replaceState(null,'',u);
   selecting=false;directory.close();paint();statusTime();
   if(mode==='Year')byId('weeks').querySelector('details[open]')?.scrollIntoView({block:'start'});
@@ -474,7 +479,7 @@ picker.onclick=e=>{
  const b=e.target.closest('button');
  if(!b||chosen===Number(b.value))return;
  chosen=Number(b.value);
- try{localStorage.setItem(GROUP_KEY,String(chosen))}catch{}
+ if(previewGroup)previewSub=chosen;else try{localStorage.setItem(GROUP_KEY,String(chosen))}catch{}
  reflectGroup();
  if(mode!=='Year'){paint();return}
  // Keep the inspected week in place, even when other weeks change height.

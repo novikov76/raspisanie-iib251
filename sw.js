@@ -1,4 +1,4 @@
-const CACHE = 'rasp-iib251-v15';
+const CACHE = 'rasp-iib251-v16';
 const ASSETS = ['./look.js?v=15','./palettes.js?v=15','./look.css','./settings.html','./settings.css','./settings.js?v=15','./','./design.css?v=12','./design.css?v=11', './index.html', './notes.html', './notes.js', './base.html', './base.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './data/rasp.html'];
 
 self.addEventListener('install', e => {

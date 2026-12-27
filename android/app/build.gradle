@@ -1,0 +1,25 @@
+plugins { id 'com.android.application' version '9.0.1' }
+
+android {
+    namespace 'ru.kuzstudent.pary'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'ru.kuzstudent.pary'
+        minSdk 26
+        targetSdk 36
+        versionCode 1
+        versionName '1.0'
+        testInstrumentationRunner 'ru.kuzstudent.pary.Verify'
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    sourceSets.main.assets.srcDir('build/schedule')
+}
+def assetsTask = tasks.register('scheduleAssets', Sync) {
+    from('../../data') { include 'groups.json', 'groups/*.json' }
+    from('../../palettes.js')
+    into layout.buildDirectory.dir('schedule')
+}
+tasks.named('preBuild').configure { dependsOn assetsTask }
