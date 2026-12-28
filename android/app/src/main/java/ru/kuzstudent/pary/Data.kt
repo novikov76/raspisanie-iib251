@@ -133,7 +133,7 @@ private fun Context.fetch(path:String,check:(String)->Unit){
  val con=URL(SOURCE+Uri.encode(path,"/")).openConnection() as HttpURLConnection
  try{
   con.connectTimeout=9000;con.readTimeout=9000
-  con.setRequestProperty("User-Agent","Pary-Android/1.1")
+  con.setRequestProperty("User-Agent","Pary-Android/1.2")
   require(con.responseCode==200)
   val data=con.inputStream.use{stream->
    val buf=ByteArray(8192);val out=java.io.ByteArrayOutputStream()

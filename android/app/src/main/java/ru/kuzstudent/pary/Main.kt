@@ -17,6 +17,18 @@ class Main:Activity(){
  private var id=0
  private var configuring=false
  private var editing=false
+ private var spinner:ImageView?=null
+ private var manualSync=false
+ private fun spin(){
+  val icon=spinner?:return
+  icon.clearAnimation()
+  if(syncing&&animate&&section==0){
+   icon.startAnimation(android.view.animation.RotateAnimation(0f,360f,1,.5f,1,.5f).apply{
+    duration=720L;repeatCount=-1;interpolator=android.view.animation.LinearInterpolator()
+   })
+  }
+  icon.contentDescription=if(syncing)"Обновление…" else "Обновить"
+ }
  private var syncing=false
  private var request=0
  private var lastDay=LocalDate.now()
@@ -34,11 +46,13 @@ class Main:Activity(){
  }
  override fun onResume(){
   super.onResume()
-  tick.run()
+  if(!::opt.isInitialized)return
+  tick.run();spin()
   if(!syncing&&!fresh(opt.group)&&!prefs().getBoolean("error"+opt.group,false))refresh(false)
  }
  override fun onPause(){
   window.decorView.removeCallbacks(tick)
+  spinner?.clearAnimation()
   flush?.invoke()
   super.onPause()
  }
@@ -115,30 +129,31 @@ class Main:Activity(){
  }
  private fun applyChoice(next:Choice){
   val change=opt.group!=next.group
+  val themeChange=opt.theme!=next.theme||opt.light!=next.light
   opt=next
   if(change){request++;syncing=false;data=table(opt.group)}
   if(!configuring){opt.save(this,id);if(id>0)updateCard(id)}
-  draw(!change)
+  draw(themeChange||(!change&&section!=0))
   if(change&&!fresh(opt.group))refresh(false)
  }
  private fun refresh(manual:Boolean){
-  if(syncing&&manual)return
+  if(syncing){if(manual){manualSync=true;notify("Уже обновляем…")};return}
   val name=opt.group
   val token=++request
-  syncing=true
+  syncing=true;manualSync=manual;spin()
   io.execute{
    val ok=applicationContext.syncGroup(name)
    applicationContext.refreshWidgets()
    runOnUiThread{
     if(!isDestroyed&&!isFinishing&&opt.group==name&&request==token){
-     syncing=false;data=table(name);if(!editing&&section==0)draw(true)
-     if(manual)notify(if(ok)"Расписание обновлено" else "Нет соединения. Сохранена прежняя копия")
+     syncing=false;spin();data=table(name);if(!editing&&section==0)draw(true)
+     if(manualSync)notify(if(ok)"Расписание обновлено" else "Нет соединения. Сохранена прежняя копия")
     }
    }
    applicationContext.syncCatalog()
   }
  }
- private fun go(d:LocalDate){day=d;draw()}
+ private fun go(d:LocalDate){val dir=d.compareTo(day).coerceIn(-1,1);day=d;draw(direction=dir)}
  private var section=0
  private val library by lazy{Library(this)}
  private var filter=""
@@ -312,10 +327,15 @@ class Main:Activity(){
   dialog.window?.apply{setBackgroundDrawableResource(android.R.color.transparent);setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)}
   press(container);dialog.show()
   dialog.window?.setLayout(minOf(resources.displayMetrics.widthPixels-dp(20),dp(560)),wrap)
-  if(new)title.requestFocus()
+  if(new){
+   dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE or WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE)
+   val input=if(original.title.isBlank())title else body
+   input.requestFocus()
+   input.post{(getSystemService(INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager).showSoftInput(input,0)}
+  }
  }
  private fun transferHelp(){
-  AlertDialog.Builder(this).setTitle("Перенос записей").setMessage("На сайте в настройках нажмите «Скачать заметки и базу». Вернитесь сюда и выберите сохранённый JSON. Импорт добавляет новые записи без замены существующих. Дальше копии хранятся отдельно.")
+  AlertDialog.Builder(this).setTitle("Перенос записей").setMessage("На сайте в настройках нажмите «Скачать заметки и базу». Вернитесь сюда и выберите сохранённый JSON. Добавятся избранные группы и новые записи без замены существующих. Дальше копии хранятся отдельно.")
    .setNeutralButton("На сайт"){_,_->startActivity(Intent(Intent.ACTION_VIEW,Uri.parse(SITE+"settings.html#transfer")))}
    .setPositiveButton("Выбрать файл"){_,_->startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).apply{type="*/*";addCategory(Intent.CATEGORY_OPENABLE)},11)}.show()
  }
@@ -334,7 +354,37 @@ class Main:Activity(){
   }
   put(v,side,gap=gap,width=dp(side));return v
  }
+ private var lastSection=-1
+ private var lastTab=-1
+ private var lightMode:Boolean?=null
+ private fun highlight(v:View,from:Int,to:Int,c:Int,r:Int){
+  val parent=v.parent as LinearLayout
+  val track=parent.background
+  val pill=shape(c,r)
+  val initialIndex=if(animate&&from>=0)from else to
+  val layer=object:GradientDrawable(){
+   var index=initialIndex.toFloat()
+   override fun draw(canvas:Canvas){
+    track.bounds=bounds
+    track.draw(canvas)
+    val left=parent.paddingLeft+(index*v.width).toInt()
+    pill.setBounds(left,v.top,left+v.width,v.bottom)
+    pill.draw(canvas)
+   }
+  }
+  parent.background=layer
+  if(initialIndex!=to)parent.postOnAnimation{
+   if(parent.isAttachedToWindow)android.animation.ValueAnimator.ofFloat(initialIndex.toFloat(),to.toFloat()).apply{
+    duration=motion.toLong();interpolator=android.view.animation.DecelerateInterpolator()
+    addUpdateListener{layer.index=it.animatedValue as Float;parent.invalidate()}
+    start()
+   }
+  }
+ }
  private fun draw(keep:Boolean=false,direction:Int=0){
+  val previous=if(animate&&lightMode!=null&&lightMode!=opt.light)scroll?.parent as? FrameLayout else null
+  lightMode=opt.light
+  spinner?.clearAnimation();spinner=null
   val y=if(keep)scroll?.scrollY?:0 else 0
   p=palette(opt)
   window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(p.bg))
@@ -354,8 +404,8 @@ class Main:Activity(){
   if(!configuring)shell.addView(shade,FrameLayout.LayoutParams(fill,dp(106),Gravity.BOTTOM))
   fun layout(top:Int,bottom:Int,left:Int=0,right:Int=0){
    page.clipToPadding=true
-   page.setPadding(0,top,0,0)
-   root.setPadding(side+left,dp(18),side+right,bottom+dp(if(configuring)28 else 104))
+   page.setPadding(0,top,0,bottom+dp(if(configuring)0 else 84))
+   root.setPadding(side+left,dp(18),side+right,dp(24))
    if(!configuring)shade.layoutParams=FrameLayout.LayoutParams(fill,dp(106)+bottom,Gravity.BOTTOM)
    bar.setMargins(side+left,0,side+right,bottom+dp(12))
   }
@@ -373,7 +423,7 @@ class Main:Activity(){
     val selected=i==section
     val item=nav.box(wt=1f)
     item.gravity=Gravity.CENTER
-    if(selected)item.background=shape(mix(p.card,p.fg,.085f),21)
+    if(selected)highlight(item,lastSection,i,mix(p.card,p.fg,.085f),21)
     val color=if(selected)p.ac else p.muted
     item.put(ImageView(this).apply{setImageResource(icons[i]);setColorFilter(color)},22,gap=6,width=dp(22))
     item.label(title,11,color,true,h=23,center=true).apply{maxLines=1;setAutoSizeTextTypeUniformWithConfiguration(8,11,1,android.util.TypedValue.COMPLEX_UNIT_SP)}
@@ -383,14 +433,21 @@ class Main:Activity(){
    shell.addView(nav,bar)
   }
   press(shell)
+  lastSection=section;lastTab=tab
   setContentView(shell)
+  spin()
+  if(previous!=null){
+   val decor=window.decorView as ViewGroup
+   decor.overlay.add(previous)
+   previous.animate().alpha(0f).setDuration(motion.toLong()).withEndAction{decor.overlay.remove(previous)}.start()
+  }
   if(animate&&!keep){
    val content=if(section==0&&root.childCount>3)3 else 0
    for(i in content until minOf(content+7,root.childCount)){
     val view=root.getChildAt(i)
-    view.alpha=.35f
+    view.alpha=.15f
     view.translationY=if(direction==0)dp(8).toFloat() else 0f
-    view.translationX=direction*dp(14).toFloat()
+    view.translationX=direction*dp(35).toFloat()
     view.animate().alpha(1f).translationY(0f).translationX(0f).setStartDelay((i-content)*14L).setDuration(motion.toLong()).setInterpolator(android.view.animation.DecelerateInterpolator(1.7f)).start()
    }
   }
@@ -410,7 +467,7 @@ class Main:Activity(){
   name.label(day.fmt("d MMMM yyyy")+" г.",13,p.muted).apply{maxLines=1}
   name.setOnClickListener{groupsDialog()}
   top.glyph(if(opt.light)R.drawable.ic_sun else R.drawable.ic_moon,p.fg,"Сменить тему",back=p.card){applyChoice(opt.copy(light=!opt.light))}
-  top.glyph(R.drawable.ic_refresh,p.fg,"Обновить",gap=9,back=p.card){if(!syncing){notify("Проверяем расписание…");refresh(true)}}
+  spinner=top.glyph(R.drawable.ic_refresh,p.fg,"Обновить",gap=9,back=p.card){refresh(true)}
  }
  private fun subgroups(root:LinearLayout){
   val subs=data?.subs.orEmpty()
@@ -434,6 +491,7 @@ class Main:Activity(){
   val tone=if(l.sub==2)if(opt.light)color("006c66") else color("78dcd3") else p.ac
   val card=root.box(gap=10,pad=15)
   card.background=shape(p.card,20,if(current)p.ac else border)
+  card.setOnClickListener{editor(Entry(title=l.short+" · "+date.fmt("d MMM")),true)}
   val info=card.box(row=true)
   info.label(l.start+" – "+l.end,16,p.ac,true,wt=1f)
   val chip=info.label(if(l.sub==0)"Вся группа" else l.sub.toString()+"-я подгруппа",12,if(l.sub==0)p.muted else tone,true)
@@ -442,10 +500,12 @@ class Main:Activity(){
   val details=card.box(row=true,gap=9)
   if(l.teacher.isNotEmpty()){details.glyph(R.drawable.ic_person,p.muted,"Преподаватель",15);details.label(l.teacher,13,p.muted,gap=5,wt=1f)}
   if(l.room.isNotEmpty()){details.glyph(R.drawable.ic_pin,p.muted,"Место",15,4);details.label(l.room,13,p.fg,true,4).maxWidth=dp(126)}
+  val foot=card.box(row=true,gap=10)
   if(l.kind.isNotEmpty()){
-   val tag=card.box(row=true,gap=10).label(l.kind+(if(current)"   ·   Сейчас" else ""),12,tone,true)
+   val tag=foot.label(l.kind+(if(current)"   ·   Сейчас" else ""),12,tone,true)
    tag.background=shape(tint(tone,10),9);tag.setPadding(dp(9),dp(4),dp(9),dp(4))
   }
+  foot.label("Задание  +",12,p.ac,true,gap=6,wt=1f).apply{gravity=Gravity.END or Gravity.CENTER_VERTICAL}
  }
  private fun week(root:LinearLayout){
   val controls=root.box(row=true,gap=14)
@@ -508,8 +568,8 @@ class Main:Activity(){
   listOf("Сегодня","Неделя","Весь год").forEachIndexed{i,title->
    val selected=tab==i
    val item=tabs.label(if(i==0&&day!=today&&selected)day.fmt("d MMM") else title,14,if(selected)ink(p.ac) else p.muted,true,wt=1f,h=40,center=true)
-   if(selected)item.background=shape(p.ac,14)
-   item.setOnClickListener{tab=i;if(i==0)day=today;draw()}
+   if(selected)highlight(item,if(lastSection==0)lastTab else -1,i,p.ac,14)
+   item.setOnClickListener{val dir=i.compareTo(tab);tab=i;if(i==0)day=today;draw(direction=dir)}
   }
   subgroups(root)
   if(tab==1){week(root);return}
@@ -571,32 +631,119 @@ class Main:Activity(){
   runCatching{startActivity(Intent(Intent.ACTION_VIEW,url))}.onFailure{notify("Браузер недоступен")}
  }
  private fun groupsDialog(){
-  val list=groups()
-  val content=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(16),dp(10),dp(16),0)}
-  val search=EditText(this).apply{hint="Например, ииб251";setSingleLine()}
-  content.put(search,54)
-  val items=ListView(this);content.put(items,360)
-  val dialog=AlertDialog.Builder(this).setTitle("Учебная группа").setView(content).setNegativeButton("Закрыть",null).create()
-  fun matches(s:String){
-   val query=s.lowercase().replace("-","").replace(" ","")
-   val results=list.filter{it.name.lowercase().replace("-","").contains(query)}
-   items.adapter=ArrayAdapter(this,android.R.layout.simple_list_item_1,results.map{it.name+"     ·     "+it.subtitle})
-   items.setOnItemClickListener{_,_,i,_->dialog.dismiss();applyChoice(opt.copy(group=results[i].name,sub=0))}
+  val catalog=groups().associateBy{it.name}
+  val favorites=library.groups("stars").toMutableList()
+  val recent=library.groups("recent").ifEmpty{listOf(opt.group)}
+  val dialog=Dialog(this,android.R.style.Theme_Material_Dialog_NoActionBar)
+  val content=LinearLayout(this).apply{
+   orientation=LinearLayout.VERTICAL;background=shape(p.bg,24)
+   setPadding(dp(16),dp(14),dp(16),dp(12))
   }
-  matches("")
-  search.addTextChangedListener(object:android.text.TextWatcher{
-   override fun afterTextChanged(s:android.text.Editable?){matches(s.toString())}
-   override fun beforeTextChanged(s:CharSequence?,a:Int,b:Int,c:Int){}
-   override fun onTextChanged(s:CharSequence?,a:Int,b:Int,c:Int){}
-  })
+  val head=content.box(row=true)
+  head.label("Учебная группа",20,p.fg,true,wt=1f)
+  head.btn("Готово",size=13){dialog.dismiss()}
+  val search=field("Группа, например ииб251","").apply{setSingleLine()}
+  content.put(search,48,gap=12)
+  val strip=HorizontalScrollView(this).apply{isHorizontalScrollBarEnabled=false}
+  val chips=LinearLayout(this);strip.addView(chips);content.put(strip,46,gap=10)
+  val items=ListView(this).apply{divider=null;isVerticalScrollBarEnabled=false}
+  content.addView(items,LinearLayout.LayoutParams(fill,0,1f))
+  var course="Все"
+  val rows=mutableListOf<String>()
+  fun normalize(v:String)=v.lowercase().replace("-","").replace(" ","")
+  fun populate(){
+   val q=normalize(search.text.toString())
+   rows.clear()
+   fun add(title:String,names:List<String>){
+    if(names.isNotEmpty()){rows.add(title);rows.addAll(names)}
+   }
+   if(q.isEmpty()&&course=="Все"){
+    add("Избранное",favorites.filter{it in catalog})
+    add("Недавние",recent.filter{it in catalog})
+   }
+   add(if(q.isEmpty())"Все группы" else "Результаты",catalog.values.filter{
+    (course=="Все"||course==it.subtitle.substringBefore(" "))&&normalize(it.name).contains(q)
+   }.map{it.name})
+   if(rows.isEmpty())rows.add("Группа не найдена")
+  }
+  populate()
+  val adapter=object:BaseAdapter(){
+   override fun getCount()=rows.size
+   override fun getItem(i:Int)=rows[i]
+   override fun getItemId(i:Int)=i.toLong()
+   override fun getViewTypeCount()=2
+   override fun getItemViewType(i:Int)=if(rows[i] in catalog)1 else 0
+   override fun getView(i:Int,old:View?,parent:ViewGroup):View{
+    val name=rows[i]
+    val group=catalog[name]?:return (old as? TextView?:TextView(this@Main)).apply{
+     text=name;textSize=13f;setTextColor(p.ac);setPadding(dp(8),dp(15),0,dp(6))
+    }
+    val row=old as? LinearLayout?:LinearLayout(this@Main).apply{
+     gravity=Gravity.CENTER_VERTICAL;setPadding(dp(10),0,0,0)
+     label("",16,p.fg,true,wt=1f,h=54)
+     label("",12,p.muted)
+     label("",24,p.ac,h=50,center=true).width=dp(50)
+     setOnTouchListener(feedback)
+    }
+    row.background=if(opt.group==name)shape(p.card,16) else null
+    (row.getChildAt(0) as TextView).text=name
+    (row.getChildAt(1) as TextView).text=group.subtitle
+    (row.getChildAt(2) as TextView).apply{
+     text=if(name in favorites)"★" else "☆"
+     contentDescription=(if(name in favorites)"Убрать из избранного " else "В избранное ")+name
+     setOnClickListener{
+      if(!favorites.remove(name))favorites.add(0,name)
+      library.setGroups("stars",favorites)
+      populate();notifyDataSetChanged()
+     }
+     setOnTouchListener(feedback)
+    }
+    row.setOnClickListener{
+     library.setGroups("recent",(listOf(name)+recent).distinct().take(5))
+     dialog.dismiss()
+     applyChoice(opt.copy(group=name,sub=if(opt.group==name)opt.sub else 0))
+    }
+    return row
+   }
+  }
+  items.adapter=adapter
+  fun update(){populate();adapter.notifyDataSetChanged();items.setSelection(0)}
+  fun filters(){
+   chips.removeAllViews()
+   for(c in listOf("Все")+catalog.values.map{it.subtitle.substringBefore(" ")}.distinct().sorted()){
+    chips.btn(if(c=="Все"||c=="СПО")c else "$c курс",c==course,gap=if(c=="Все")0 else 6,size=13){
+     course=c;filters();update()
+    }
+   }
+   press(chips)
+  }
+  filters();search.watch{update()}
+  search.imeOptions=android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH
+  search.setOnEditorActionListener{_,_,_->
+   val first=rows.firstOrNull{it in catalog}
+   if(first!=null){
+    library.setGroups("recent",(listOf(first)+recent).distinct().take(5))
+    dialog.dismiss()
+    applyChoice(opt.copy(group=first,sub=if(opt.group==first)opt.sub else 0))
+   }
+   true
+  }
+  dialog.setContentView(content)
+  dialog.window?.apply{
+   setBackgroundDrawableResource(android.R.color.transparent)
+   setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+   setGravity(Gravity.BOTTOM)
+  }
   dialog.show()
+  dialog.window?.setLayout(minOf(resources.displayMetrics.widthPixels,dp(560)),(resources.displayMetrics.heightPixels*.80f).toInt())
+  if(animate){content.translationY=dp(45).toFloat();content.animate().translationY(0f).setDuration(motion.toLong()).start()}
  }
  private fun settings(root:LinearLayout){
   val head=root.box(row=true)
   if(!configuring)head.btn("‹",size=22){changeSection(0)}
-  head.label(if(configuring||id>0)"Настройка виджета" else "Внешний вид",22,p.fg,true,10,1f)
+  head.label(if(configuring||id>0)"Настройка виджета" else "Настройки",22,p.fg,true,10,1f)
   root.label("Пары  /  КузГТУ",13,p.muted,gap=5)
-  root.btn("Группа     "+opt.group+"   ⌄",gap=16){groupsDialog()}
+  root.btn("Группа     "+opt.group+"   ⌄",gap=12){groupsDialog()}
   subgroups(root)
   val example=data?.days?.keys?.firstOrNull{it>=day&&data!!.rows(it,opt.sub).isNotEmpty()}
    ?:data?.days?.keys?.lastOrNull{data!!.rows(it,opt.sub).isNotEmpty()}?:day
@@ -607,6 +754,7 @@ class Main:Activity(){
   if(configuring)root.btn("Сохранить виджет",true,gap=14){complete()}
   if(id==0)root.btn("Добавить на главный экран",true,gap=14){pin()}
   root.label("Потяни за края виджета на главном экране, чтобы изменить размер. В большом формате появится календарь.",13,p.muted,gap=10)
+  root.label("Внешний вид",17,p.fg,true,18)
   val mode=root.box(row=true,gap=15)
   mode.btn("Тёмная",!opt.light,1f){applyChoice(opt.copy(light=false))}
   mode.btn("Светлая",opt.light,1f,8){applyChoice(opt.copy(light=true))}

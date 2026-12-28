@@ -3,19 +3,19 @@
  <LinearLayout android:orientation="vertical" android:layout_width="match_parent" android:layout_height="match_parent" android:paddingHorizontal="9dp" android:paddingVertical="5dp">
   <LinearLayout android:layout_width="match_parent" android:layout_height="32dp" android:gravity="center_vertical">
    <FrameLayout android:id="@+id/logo" android:layout_width="25dp" android:layout_height="25dp" android:layout_marginEnd="6dp">
-    <ImageView android:id="@+id/logoTile" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/tile"/>
-    <ImageView android:id="@+id/logoInk" android:layout_width="match_parent" android:layout_height="match_parent" android:padding="4dp" android:src="@drawable/ic_calendar"/>
+    <ImageView android:id="@+id/logoTile" android:tint="#EBADBB" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/tile"/>
+    <ImageView android:id="@+id/logoInk" android:tint="#191828" android:layout_width="match_parent" android:layout_height="match_parent" android:padding="4dp" android:src="@drawable/ic_calendar"/>
    </FrameLayout>
    <TextView style="@style/Cell" android:gravity="start|center_vertical" android:id="@+id/title" android:text="ИИб-251  ⌄" android:textSize="14sp" android:singleLine="true" android:ellipsize="end"/>
    <FrameLayout android:id="@+id/nav" android:layout_width="114dp" android:layout_height="28dp">
-    <ImageView android:id="@+id/navTile" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/tile"/>
+    <ImageView android:id="@+id/navTile" android:tint="#302D45" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/tile"/>
     <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent">
      <TextView style="@style/Control" android:id="@+id/prev" android:text="‹" android:contentDescription="Назад"/>
      <TextView style="@style/Cell" android:id="@+id/day" android:text="Сегодня" android:singleLine="true" android:textSize="12sp"/>
      <TextView style="@style/Control" android:id="@+id/next" android:text="›" android:contentDescription="Вперёд"/>
     </LinearLayout>
    </FrameLayout>
-   <ImageView android:id="@+id/refresh" android:layout_height="32dp" android:layout_width="29dp" android:padding="5dp" android:src="@drawable/ic_refresh" android:contentDescription="Обновить"/>
+   <ImageView android:id="@+id/refresh" android:tint="#EBADBB" android:layout_height="32dp" android:layout_width="29dp" android:padding="5dp" android:src="@drawable/ic_refresh" android:contentDescription="Обновить"/>
   </LinearLayout>
   <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:id="@+id/items" android:orientation="vertical">
    <FrameLayout android:id="@+id/empty" android:layout_width="match_parent" android:layout_height="match_parent" android:visibility="gone" android:layout_marginVertical="3dp">
@@ -28,47 +28,47 @@
     </LinearLayout>
    </FrameLayout>
    <FrameLayout android:id="@+id/line0" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:layout_marginVertical="2dp">
-    <ImageView android:id="@+id/tile0" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/tile"/>
+    <ImageView android:id="@+id/tile0" android:tint="#29273D" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/tile"/>
     <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center_vertical" android:paddingHorizontal="7dp">
-     <ImageView android:id="@+id/rail0" android:layout_width="3dp" android:layout_height="match_parent" android:layout_marginVertical="6dp" android:layout_marginEnd="7dp" android:src="@drawable/tile"/>
+     <ImageView android:id="@+id/rail0" android:tint="#EBADBB" android:layout_width="3dp" android:layout_height="match_parent" android:layout_marginVertical="6dp" android:layout_marginEnd="7dp" android:src="@drawable/tile"/>
      <TextView android:id="@+id/t0" android:layout_width="51dp" android:layout_height="match_parent" android:gravity="center_vertical" android:textSize="13sp" android:includeFontPadding="false" android:textColor="#B9ABFF" android:text="09:00"/>
      <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center_vertical">
       <TextView android:id="@+id/r0" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="13sp" android:includeFontPadding="false" android:singleLine="true" android:ellipsize="end" android:textStyle="bold" android:textColor="#FAFAFF" android:text="Информатика"/>
       <TextView android:id="@+id/note0" android:layout_width="match_parent" android:layout_height="wrap_content" android:singleLine="true" android:ellipsize="end" android:includeFontPadding="false" android:textSize="11sp" android:layout_marginTop="1dp"/>
      </LinearLayout>
      <FrameLayout android:id="@+id/badge0" android:layout_width="wrap_content" android:layout_height="22dp" android:layout_marginStart="4dp">
-      <ImageView android:id="@+id/pill0" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/tile"/>
-      <TextView android:id="@+id/place0" android:layout_width="wrap_content" android:layout_height="match_parent" android:gravity="center" android:textStyle="bold" android:paddingHorizontal="6dp"/>
+      <ImageView android:id="@+id/pill0" android:tint="#473549" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/tile"/>
+      <TextView android:id="@+id/place0" android:text="3301" android:textSize="11sp" android:textColor="#EBADBB" android:layout_width="wrap_content" android:layout_height="match_parent" android:gravity="center" android:textStyle="bold" android:paddingHorizontal="6dp"/>
      </FrameLayout>
     </LinearLayout>
    </FrameLayout>
    <FrameLayout android:id="@+id/line1" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:layout_marginVertical="2dp">
-    <ImageView android:id="@+id/tile1" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/tile"/>
+    <ImageView android:id="@+id/tile1" android:tint="#29273D" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/tile"/>
     <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center_vertical" android:paddingHorizontal="7dp">
-     <ImageView android:id="@+id/rail1" android:layout_width="3dp" android:layout_height="match_parent" android:layout_marginVertical="6dp" android:layout_marginEnd="7dp" android:src="@drawable/tile"/>
+     <ImageView android:id="@+id/rail1" android:tint="#EBADBB" android:layout_width="3dp" android:layout_height="match_parent" android:layout_marginVertical="6dp" android:layout_marginEnd="7dp" android:src="@drawable/tile"/>
      <TextView android:id="@+id/t1" android:layout_width="51dp" android:layout_height="match_parent" android:gravity="center_vertical" android:textSize="13sp" android:includeFontPadding="false" android:textColor="#B9ABFF" android:text="10:50"/>
      <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center_vertical">
       <TextView android:id="@+id/r1" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="13sp" android:includeFontPadding="false" android:singleLine="true" android:ellipsize="end" android:textStyle="bold" android:textColor="#FAFAFF" android:text="Физика"/>
       <TextView android:id="@+id/note1" android:layout_width="match_parent" android:layout_height="wrap_content" android:singleLine="true" android:ellipsize="end" android:includeFontPadding="false" android:textSize="11sp" android:layout_marginTop="1dp"/>
      </LinearLayout>
      <FrameLayout android:id="@+id/badge1" android:layout_width="wrap_content" android:layout_height="22dp" android:layout_marginStart="4dp">
-      <ImageView android:id="@+id/pill1" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/tile"/>
-      <TextView android:id="@+id/place1" android:layout_width="wrap_content" android:layout_height="match_parent" android:gravity="center" android:textStyle="bold" android:paddingHorizontal="6dp"/>
+      <ImageView android:id="@+id/pill1" android:tint="#473549" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/tile"/>
+      <TextView android:id="@+id/place1" android:text="1302" android:textSize="11sp" android:textColor="#EBADBB" android:layout_width="wrap_content" android:layout_height="match_parent" android:gravity="center" android:textStyle="bold" android:paddingHorizontal="6dp"/>
      </FrameLayout>
     </LinearLayout>
    </FrameLayout>
    <FrameLayout android:id="@+id/line2" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:layout_marginVertical="2dp">
-    <ImageView android:id="@+id/tile2" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/tile"/>
+    <ImageView android:id="@+id/tile2" android:tint="#29273D" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/tile"/>
     <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center_vertical" android:paddingHorizontal="7dp">
-     <ImageView android:id="@+id/rail2" android:layout_width="3dp" android:layout_height="match_parent" android:layout_marginVertical="6dp" android:layout_marginEnd="7dp" android:src="@drawable/tile"/>
+     <ImageView android:id="@+id/rail2" android:tint="#EBADBB" android:layout_width="3dp" android:layout_height="match_parent" android:layout_marginVertical="6dp" android:layout_marginEnd="7dp" android:src="@drawable/tile"/>
      <TextView android:id="@+id/t2" android:layout_width="51dp" android:layout_height="match_parent" android:gravity="center_vertical" android:textSize="13sp" android:includeFontPadding="false" android:textColor="#B9ABFF" android:text="13:20"/>
      <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center_vertical">
       <TextView android:id="@+id/r2" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="13sp" android:includeFontPadding="false" android:singleLine="true" android:ellipsize="end" android:textStyle="bold" android:textColor="#FAFAFF" android:text="Математика"/>
       <TextView android:id="@+id/note2" android:layout_width="match_parent" android:layout_height="wrap_content" android:singleLine="true" android:ellipsize="end" android:includeFontPadding="false" android:textSize="11sp" android:layout_marginTop="1dp"/>
      </LinearLayout>
      <FrameLayout android:id="@+id/badge2" android:layout_width="wrap_content" android:layout_height="22dp" android:layout_marginStart="4dp">
-      <ImageView android:id="@+id/pill2" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/tile"/>
-      <TextView android:id="@+id/place2" android:layout_width="wrap_content" android:layout_height="match_parent" android:gravity="center" android:textStyle="bold" android:paddingHorizontal="6dp"/>
+      <ImageView android:id="@+id/pill2" android:tint="#473549" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/tile"/>
+      <TextView android:id="@+id/place2" android:text="3114" android:textSize="11sp" android:textColor="#EBADBB" android:layout_width="wrap_content" android:layout_height="match_parent" android:gravity="center" android:textStyle="bold" android:paddingHorizontal="6dp"/>
      </FrameLayout>
     </LinearLayout>
    </FrameLayout>

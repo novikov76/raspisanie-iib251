@@ -24,6 +24,8 @@ data class Entry(val key:String=UUID.randomUUID().toString(),val base:Boolean=fa
 
 class Library(c:Context,storeName:String="library1"){
  private val store=c.getSharedPreferences(storeName,Context.MODE_PRIVATE)
+ fun groups(key:String)=store.getString(key,"").orEmpty().split(",").filter(::valid).distinct()
+ fun setGroups(key:String,values:List<String>){store.edit().putString(key,values.joinToString(",")).apply()}
  private fun prefix(base:Boolean)=if(base)"b:" else "n:"
  fun categories()=store.getStringSet("categories",emptySet()).orEmpty().sorted()
  fun addCategory(name:String){store.edit().putStringSet("categories",categories().toSet()+name).apply()}
@@ -36,7 +38,7 @@ class Library(c:Context,storeName:String="library1"){
  fun delete(e:Entry){store.edit().remove(prefix(e.base)+e.key).apply()}
  fun export():String{
   fun array(base:Boolean)=JSONArray().apply{list(base).forEach{put(it.json())}}
-  return JSONObject().put("format","pary-library-v1").put("notes",array(false))
+  return JSONObject().put("format","pary-library-v1").put("notes",array(false)).put("stars",JSONArray(groups("stars")))
    .put("base",JSONObject().put("items",array(true)).put("cats",JSONArray(categories()))).toString()
  }
  fun merge(raw:String):Int{
@@ -58,6 +60,10 @@ class Library(c:Context,storeName:String="library1"){
     editor.putString(prefix(isBase)+entry.key,entry.json().toString())
     seen[entry.key]=entry;count++
    }
+  }
+  json.optJSONArray("stars")?.let{arr->
+   val names=(groups("stars")+List(arr.length()){arr.optString(it)}.filter(::valid)).distinct()
+   editor.putString("stars",names.joinToString(","))
   }
   editor.putStringSet("categories",categories).apply()
   return count

@@ -28,7 +28,7 @@ function draw(){
  $('controls').innerHTML=blocks.map(([title,keys],i)=>{
  const rows=keys.split(' ').map(row).join('');
  return i?'<details id="part'+i+'" '+(opened.includes('part'+i)?'open':'')+'><summary>'+title+'</summary>'+(i===6?'<p>Скачайте тему и откройте её в меню виджета «Внешний вид → Импорт». Цвета и шрифт берутся из текущей темы.</p>':'')+rows+(i===6?'<div class="actions"><button data-do="export">Скачать для Windows</button></div>':'')+'</details>':'<h2>'+title+'</h2>'+rows
- }).join('')+'<h2 id="transfer">Заметки и база</h2><p>Для переноса записей в приложение «Пары» на Android сохраните файл и выберите его в настройках приложения. Файл содержит личные записи.</p><div class="actions"><button data-do="library">Скачать заметки и базу</button></div><h2>Мои темы</h2><div class="actions">'+Object.entries({create:'Сохранить как…',duplicate:'Дублировать',rename:'Переименовать',remove:'Удалить',export:'Экспорт JSON',import:'Импорт JSON',share:'Поделиться',reset:'Сбросить оформление'}).map(([k,v])=>'<button data-do="'+k+'">'+v+'</button>').join('')+'</div><p>Настройки сохраняются на этом устройстве. После сброса ваши темы, заметки и выбор группы сохранятся.</p>';
+ }).join('')+'<h2 id="transfer">Заметки и база</h2><p>Для переноса записей в приложение «Пары» на Android сохраните файл и выберите его в настройках приложения. Файл содержит личные записи и избранные группы.</p><div class="actions"><button data-do="library">Скачать заметки и базу</button></div><h2>Мои темы</h2><div class="actions">'+Object.entries({create:'Сохранить как…',duplicate:'Дублировать',rename:'Переименовать',remove:'Удалить',export:'Экспорт JSON',import:'Импорт JSON',share:'Поделиться',reset:'Сбросить оформление'}).map(([k,v])=>'<button data-do="'+k+'">'+v+'</button>').join('')+'</div><p>Настройки сохраняются на этом устройстве. После сброса ваши темы, заметки и выбор группы сохранятся.</p>';
  preview()
 }
 function preview(){
@@ -76,8 +76,9 @@ async function action(a){
   try{
    const notes=JSON.parse(localStorage.getItem('notes_v1')||'[]');
    const base=JSON.parse(localStorage.getItem('base_v1')||'{"items":[],"cats":[]}');
-   if(!notes.length&&!base.items.length&&!base.cats.length)return toast('На этом устройстве пока нет записей');
-   const file=new Blob([JSON.stringify({format:'pary-library-v1',notes,base})],{type:'application/json'});
+   const stars=JSON.parse(localStorage.getItem('stars')||'[]');
+   if(!stars.length&&!notes.length&&!base.items.length&&!base.cats.length)return toast('На этом устройстве пока нет записей');
+   const file=new Blob([JSON.stringify({format:'pary-library-v1',notes,base,stars})],{type:'application/json'});
    const link=document.createElement('a');link.href=URL.createObjectURL(file);link.download='pary-library.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),3000)
   }catch{toast('Не удалось сохранить записи')}
   return
